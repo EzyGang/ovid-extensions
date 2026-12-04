@@ -3,7 +3,7 @@ use std::io::{Cursor, Write};
 use zip::CompressionMethod;
 use zip::write::{SimpleFileOptions, ZipWriter};
 
-use crate::documents::{CancelToken, DocumentLimits, WindowRequest};
+use crate::{CancelToken, DocumentLimits, WindowRequest};
 
 pub(crate) const LIMITS: DocumentLimits = DocumentLimits {
     max_units: 50,

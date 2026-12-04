@@ -29,35 +29,43 @@ jobs:
         with:
           python-version: '3.14'
           enable-cache: true
-          # The Ubuntu test job saves the same cache key. Two writers of one key race.
+          # The Ubuntu test jobs save the same cache key. Two writers of one key race.
           save-cache: false
       - name: Restore Rust build cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      # The quality checks do not import the plugins, so the workspace members stay uninstalled.
       - name: Install dependencies
-        run: uv sync --locked --no-install-project
-      # `uv run` without `--no-sync` installs the project, which compiles a release build of the extension.
+        run: uv sync --locked --no-install-workspace
+      # `uv run` without `--no-sync` installs the workspace members, which compiles release builds of the extensions.
       - name: Check Python formatting and lint
         run: uv run --no-sync task ruff-lint
       - name: Check Python types
         run: uv run --no-sync task ty-lint
       - name: Check Rust formatting and lint
         run: uv run --no-sync task rust-lint
+      - name: Check the package versions
+        run: uv run --no-sync task versions
       - name: Check duplicates, complexity and file length
         run: uv run --no-sync task aposlop
-      # The module must declare that it uses the GIL.
+      # Each extension module must declare that it uses the GIL.
       # A future Python 3.14t job removes this step.
-      - name: Check the GIL declaration
-        run: grep -F -q '#[pymodule(gil_used = true)]' src/lib.rs
+      - name: Check the GIL declarations
+        run: |
+          for module in plugins/*/src/lib.rs; do
+            grep -F -q '#[pymodule(gil_used = true)]' "$module" || { echo "$module has no GIL declaration." >&2; exit 1; }
+          done
 
   tests:
-    name: Tests and build (${{ matrix.os }})
+    name: Tests and build (${{ matrix.plugin }}, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
+        plugin:
+          - documents
         os:
           - ubuntu-latest
           - windows-latest
@@ -67,42 +75,41 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - name: Find the plugin kind
+        id: plugin
+        shell: bash
+        run: |
+          if [ -f "plugins/${{ matrix.plugin }}/Cargo.toml" ]; then
+            echo "rust=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "rust=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Install uv and Python
         uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
         with:
           python-version: '3.14'
           enable-cache: true
       - name: Restore Rust build cache
+        if: steps.plugin.outputs.rust == 'true'
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          shared-key: tests
+          shared-key: tests-${{ matrix.plugin }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install dependencies
-        run: uv sync --locked --no-install-project
+        run: uv sync --locked --no-install-workspace
       # Windows Rust test binaries load python3.dll from PATH. The runner image puts an older Python first, and
       # its python3.dll does not export the abi3-py314 symbols, such as `Py_TYPE`. Put the 3.14 base install first.
       - name: Put the Python 3.14 DLLs on PATH
-        if: runner.os == 'Windows'
+        if: steps.plugin.outputs.rust == 'true' && runner.os == 'Windows'
         run: uv run --no-sync python -c "import sys; print(sys.base_prefix)" >> $env:GITHUB_PATH
-      # `uv run` without `--no-sync` installs the project, which compiles a release build of the extension.
       - name: Run Rust tests
-        run: uv run --no-sync task rust-tests
-      - name: Build development extension
-        run: uv run --no-sync maturin develop --locked
+        if: steps.plugin.outputs.rust == 'true'
+        run: uv run --no-sync cargo test -p ovid-ext-${{ matrix.plugin }} --all-targets --locked
+      - name: Build the development extension
+        if: steps.plugin.outputs.rust == 'true'
+        run: uv run --no-sync maturin develop --locked -m plugins/${{ matrix.plugin }}/Cargo.toml
+      - name: Install the Python plugin
+        if: steps.plugin.outputs.rust != 'true'
+        run: uv pip install --no-deps --editable plugins/${{ matrix.plugin }}
       - name: Run Python tests
-        run: uv run --no-sync task tests
-      # Pull requests test the development build. The release build runs on main and on manual runs.
-      - name: Build release wheel
-        if: github.event_name != 'pull_request'
-        run: uv run --no-sync maturin build --release --locked --compatibility pypi
-      - name: Build source distribution
-        if: github.event_name != 'pull_request' && runner.os == 'Linux'
-        run: uv run --no-sync maturin sdist
-      - name: Upload distributions
-        if: github.event_name != 'pull_request'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: distributions-${{ runner.os }}
-          path: target/wheels/*
-          if-no-files-found: error
-          retention-days: 7
+        run: uv run --no-sync pytest plugins/${{ matrix.plugin }}/tests --cov=ovid_ext_${{ matrix.plugin }} -v

@@ -7,7 +7,7 @@ from ovid_core.read import Resource, ResourceLimits, ResourceRequest, ResourceSo
 from ovid_core.tools.base import ToolExecutionContext
 from pydantic import JsonValue
 
-from ovid_extensions._native import (
+from ovid_ext_documents._native import (
     CancelToken,
     DocumentRequest,
     NativeDocumentTable,
@@ -18,7 +18,7 @@ from ovid_extensions._native import (
     read_spreadsheet,
     sniff_format,
 )
-from ovid_extensions.documents.execution import run_native
+from ovid_ext_documents.execution import run_native
 
 
 MAX_DECOMPRESSED_BYTES = 256 * 1024 * 1024

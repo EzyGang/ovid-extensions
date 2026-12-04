@@ -1,5 +1,5 @@
-use crate::documents::DocumentFormat;
-use crate::documents::test_fixtures::{archive, docx, ods, pdf, xls, xlsx};
+use crate::DocumentFormat;
+use crate::test_fixtures::{archive, docx, ods, pdf, xls, xlsx};
 
 #[test]
 fn sniff_detects_formats_from_the_head_and_inside_zip_containers() {

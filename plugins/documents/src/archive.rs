@@ -3,7 +3,7 @@ use std::io::{Cursor, Read};
 use zip::CompressionMethod::{Deflated, Stored};
 use zip::ZipArchive;
 
-use crate::documents::{CancelToken, DocumentError};
+use crate::{CancelToken, DocumentError};
 
 pub(crate) type Archive<'a> = ZipArchive<Cursor<&'a [u8]>>;
 

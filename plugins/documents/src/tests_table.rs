@@ -1,5 +1,5 @@
-use crate::documents::test_fixtures::{LIMITS, archive, cancelled, ods, window, xls, xlsx};
-use crate::documents::{
+use crate::test_fixtures::{LIMITS, archive, cancelled, ods, window, xls, xlsx};
+use crate::{
     CancelToken, DocumentError, DocumentLimits, Table, Window, read_csv, read_spreadsheet,
 };
 

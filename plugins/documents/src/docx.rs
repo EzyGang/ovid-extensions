@@ -2,9 +2,9 @@ use quick_xml::escape::resolve_predefined_entity;
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::{Reader, XmlVersion};
 
-use crate::documents::archive::{open_archive, read_entry};
-use crate::documents::markdown;
-use crate::documents::{CancelToken, DocumentError};
+use crate::archive::{open_archive, read_entry};
+use crate::markdown;
+use crate::{CancelToken, DocumentError};
 
 /// Converts the body of a DOCX document to Markdown sections in document order.
 ///

@@ -4,12 +4,7 @@ from typing import Literal
 from ovid_core.models import BaseModel
 from ovid_core.plugins import ScopedPluginRegistrar
 
-from ovid_extensions.documents.handlers import (
-    CsvFormatHandler,
-    DocxFormatHandler,
-    PdfFormatHandler,
-    SpreadsheetFormatHandler,
-)
+from ovid_ext_documents.handlers import CsvFormatHandler, DocxFormatHandler, PdfFormatHandler, SpreadsheetFormatHandler
 
 
 class DocumentsPlugin:
@@ -21,7 +16,7 @@ class DocumentsPlugin:
 
     @property
     def version(self) -> str:
-        return version('ovid-extensions')
+        return version('ovid-ext-documents')
 
     def register(self, registrar: ScopedPluginRegistrar) -> None:
         for handler in (PdfFormatHandler(), DocxFormatHandler(), SpreadsheetFormatHandler(), CsvFormatHandler()):

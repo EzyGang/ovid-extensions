@@ -2,13 +2,11 @@ use std::io::Cursor;
 
 use calamine::{Ods, OdsError, Reader, Sheets, Xls, XlsError, Xlsx, open_workbook_from_rs};
 
-use crate::documents::archive::{open_archive, read_entry};
-use crate::documents::encoding::decode_text;
-use crate::documents::format::{COMPOUND_FILE, ODS_MIME_TYPE, ZIP_ENTRY};
-use crate::documents::markdown;
-use crate::documents::{
-    CancelToken, DocumentError, DocumentFormat, DocumentLimits, Window, WindowRequest,
-};
+use crate::archive::{open_archive, read_entry};
+use crate::encoding::decode_text;
+use crate::format::{COMPOUND_FILE, ODS_MIME_TYPE, ZIP_ENTRY};
+use crate::markdown;
+use crate::{CancelToken, DocumentError, DocumentFormat, DocumentLimits, Window, WindowRequest};
 
 /// A Markdown table of the header row and a bounded window of the data rows of one sheet or
 /// CSV text.

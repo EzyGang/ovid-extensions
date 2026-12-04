@@ -7,6 +7,25 @@ resolution-markers = [
     "python_full_version < '3.15'",
 ]
 
+[manifest]
+members = [
+    "ovid-ext-documents",
+    "ovid-extensions",
+]
+
+[manifest.dependency-groups]
+dev = [
+    { name = "coverage", extras = ["toml"], specifier = ">=7.15.2" },
+    { name = "maturin", specifier = ">=1.9.4,<2.0.0" },
+    { name = "ovid-extensions", extras = ["documents"], editable = "extensions" },
+    { name = "ovid-native", specifier = ">=0.1.0,<0.2.0" },
+    { name = "pytest", specifier = ">=9.1.1" },
+    { name = "pytest-cov", specifier = ">=7.1.0" },
+    { name = "ruff", specifier = ">=0.16.1" },
+    { name = "taskipy", specifier = ">=1.14.1" },
+    { name = "ty", specifier = ">=0.0.65" },
+]
+
 [[package]]
 name = "aiofile"
 version = "3.12.3"
@@ -1522,39 +1541,29 @@ wheels = [
 ]
 
 [[package]]
-name = "ovid-extensions"
+name = "ovid-ext-documents"
 version = "0.1.0"
-source = { editable = "." }
+source = { editable = "plugins/documents" }
 dependencies = [
     { name = "ovid-core" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "coverage" },
-    { name = "maturin" },
-    { name = "ovid-native" },
-    { name = "pytest" },
-    { name = "pytest-cov" },
-    { name = "ruff" },
-    { name = "taskipy" },
-    { name = "ty" },
 ]
 
 [package.metadata]
 requires-dist = [{ name = "ovid-core", specifier = ">=0.1.0,<0.2.0" }]
 
-[package.metadata.requires-dev]
-dev = [
-    { name = "coverage", extras = ["toml"], specifier = ">=7.15.2" },
-    { name = "maturin", specifier = ">=1.9.4,<2.0.0" },
-    { name = "ovid-native", specifier = ">=0.1.0,<0.2.0" },
-    { name = "pytest", specifier = ">=9.1.1" },
-    { name = "pytest-cov", specifier = ">=7.1.0" },
-    { name = "ruff", specifier = ">=0.16.1" },
-    { name = "taskipy", specifier = ">=1.14.1" },
-    { name = "ty", specifier = ">=0.0.65" },
+[[package]]
+name = "ovid-extensions"
+version = "0.1.0"
+source = { editable = "extensions" }
+
+[package.optional-dependencies]
+documents = [
+    { name = "ovid-ext-documents" },
 ]
+
+[package.metadata]
+requires-dist = [{ name = "ovid-ext-documents", marker = "extra == 'documents'", editable = "plugins/documents" }]
+provides-extras = ["documents"]
 
 [[package]]
 name = "ovid-native"

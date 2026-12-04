@@ -1,6 +1,6 @@
 use pdf_inspector::PdfError;
 
-use crate::documents::{CancelToken, DocumentError};
+use crate::{CancelToken, DocumentError};
 
 /// Converts `count` pages from the zero-based page `start` of a PDF to Markdown.
 ///

@@ -4,7 +4,7 @@ from importlib.metadata import version
 from ovid_core.config import OvidConfig, PluginConfig
 from ovid_core.plugins import PluginHost, discover_plugins, load_plugin
 
-from ovid_extensions.documents import plugin
+from ovid_ext_documents import plugin
 
 
 def test_the_documents_plugin_is_discovered_through_its_entry_point() -> None:
@@ -12,13 +12,13 @@ def test_the_documents_plugin_is_discovered_through_its_entry_point() -> None:
 
     assert entry is not None
     assert (entry.distribution, entry.entry_point, entry.compatible) == (
-        'ovid-extensions',
-        'ovid_extensions.documents:plugin',
+        'ovid-ext-documents',
+        'ovid_ext_documents:plugin',
         True,
     )
     assert entry.requires_ovid_core == '<0.2.0,>=0.1.0'
     assert load_plugin(entry) is plugin
-    assert plugin.version == version('ovid-extensions')
+    assert plugin.version == version('ovid-ext-documents')
 
 
 def test_enabling_the_plugin_registers_the_four_format_handlers() -> None:

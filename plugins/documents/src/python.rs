@@ -3,8 +3,8 @@ use pyo3::exceptions::PyException;
 use pyo3::prelude::*;
 use pyo3::pybacked::PyBackedBytes;
 
-use crate::documents::{
-    self, CancelToken, DocumentError, DocumentFormat, DocumentLimits, Table, Window, WindowRequest,
+use crate::{
+    CancelToken, DocumentError, DocumentFormat, DocumentLimits, Table, Window, WindowRequest,
     read_csv, read_spreadsheet,
 };
 
@@ -112,8 +112,8 @@ macro_rules! window_function {
     };
 }
 
-window_function!(extract_pdf, documents::extract_pdf);
-window_function!(extract_docx, documents::extract_docx);
+window_function!(extract_pdf, crate::extract_pdf);
+window_function!(extract_docx, crate::extract_docx);
 
 #[pyfunction(name = "read_spreadsheet")]
 #[pyo3(signature = (request, sheet, cancel))]

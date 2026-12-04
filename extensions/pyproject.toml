@@ -1,0 +1,34 @@
+[project]
+name = "ovid-extensions"
+version = "0.1.0"
+description = "Install the Ovid plugins that EzyGang supports, one extra for each plugin"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["ai-agents", "pydantic-ai", "plugins"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.14",
+]
+authors = [
+    { name = "Galtozzy", email = "galtozzy+git@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = []
+
+[project.optional-dependencies]
+documents = ["ovid-ext-documents==0.1.0"]
+
+[project.urls]
+Issues = "https://github.com/EzyGang/ovid-extensions/issues"
+Repository = "https://github.com/EzyGang/ovid-extensions"
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+# The package contains no Python module. Its metadata selects the plugin packages.
+[tool.hatch.build.targets.wheel]
+bypass-selection = true

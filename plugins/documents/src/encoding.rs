@@ -3,7 +3,7 @@ use std::borrow::Cow;
 use chardetng::{EncodingDetector, Iso2022JpDetection, Utf8Detection};
 use encoding_rs::{CoderResult, Encoding};
 
-use crate::documents::{CancelToken, DocumentError};
+use crate::{CancelToken, DocumentError};
 
 /// Decodes a text with the encoding of its byte order mark, as UTF-8, or with the detected
 /// encoding, in this order. Returns the text and the name of the encoding.

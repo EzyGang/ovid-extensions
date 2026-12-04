@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 from documents_fixtures import archive, docx, ods, paragraph, pdf, table, xls, xlsx
+from documents_read_support import RemoteScheme, documents_read
 from ovid_core.read import ResourceLimits, SchemeHandler
 from ovid_core.tools.models import ToolResult
-from read_support import RemoteScheme, documents_read
 
 
 STOCK = [['name', 'qty'], ['apple', '3'], ['pear', '5'], ['fig', '7']]

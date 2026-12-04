@@ -5,7 +5,7 @@ mod extract;
 mod format;
 mod markdown;
 mod pdf;
-pub(crate) mod python;
+mod python;
 mod table;
 #[cfg(test)]
 mod test_fixtures;
@@ -19,6 +19,8 @@ mod window;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+
+use pyo3::prelude::*;
 
 pub(crate) use extract::{extract_docx, extract_pdf};
 pub(crate) use format::DocumentFormat;
@@ -51,6 +53,11 @@ pub(crate) enum DocumentError {
 /// A cooperative cancellation flag that the parsers check between bounded steps.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct CancelToken(Arc<AtomicBool>);
+
+#[pymodule(gil_used = true)]
+fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    python::register(module)
+}
 
 impl DocumentError {
     /// Returns the `ResourceReadError` kind of the failure, or `cancelled`.

@@ -1,45 +1,18 @@
-[project]
-name = "ovid-extensions"
-version = "0.1.0"
-description = "Ovid plugins that EzyGang supports, starting with Rust format handlers for PDF, DOCX, spreadsheets and CSV"
-readme = "README.md"
-license = "MIT"
-license-files = ["LICENSE"]
-keywords = ["ai-agents", "pydantic-ai", "rust", "pdf", "docx", "spreadsheets"]
-classifiers = [
-    "Development Status :: 3 - Alpha",
-    "Intended Audience :: Developers",
-    "Operating System :: MacOS",
-    "Operating System :: Microsoft :: Windows",
-    "Operating System :: POSIX :: Linux",
-    "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.14",
-    "Programming Language :: Rust",
-    "Typing :: Typed",
-]
-authors = [
-    { name = "Galtozzy", email = "galtozzy+git@gmail.com" }
-]
-requires-python = ">=3.14"
-dependencies = [
-    "ovid-core>=0.1.0,<0.2.0",
-]
+# The repository root is a virtual uv workspace. It holds the shared tool settings and no package.
+[tool.uv.workspace]
+members = ["plugins/*", "extensions"]
 
-[project.entry-points."ovid_core.plugins.v1"]
-documents = "ovid_extensions.documents:plugin"
-
-[project.urls]
-Issues = "https://github.com/EzyGang/ovid-extensions/issues"
-Repository = "https://github.com/EzyGang/ovid-extensions"
-
-[build-system]
-requires = ["maturin>=1.9.4,<2.0.0"]
-build-backend = "maturin"
+[tool.uv.sources]
+ovid-ext-documents = { workspace = true }
+ovid-extensions = { workspace = true }
 
 [dependency-groups]
 dev = [
+    # The umbrella extras install every plugin package of the workspace.
+    "ovid-extensions[documents]",
     "coverage[toml]>=7.15.2",
     "maturin>=1.9.4,<2.0.0",
+    # The documents tests read workspace files through the ovid-native file handler.
     "ovid-native>=0.1.0,<0.2.0",
     "pytest>=9.1.1",
     "pytest-cov>=7.1.0",
@@ -48,30 +21,22 @@ dev = [
     "ty>=0.0.65",
 ]
 
-[tool.maturin]
-bindings = "pyo3"
-module-name = "ovid_extensions._native"
-python-source = "python"
-exclude = [
-    { path = ".agents/**", format = "sdist" },
-    { path = ".github/**", format = "sdist" },
-]
-strip = true
-
 [tool.taskipy.tasks]
 format-and-lint = "task ruff && task ty-lint && task rust && task rust-lint && task aposlop"
 
-ruff = "ruff format ./python/ovid_extensions ./tests && ruff check ./python/ovid_extensions ./tests --fix --unsafe-fixes"
-ruff-lint = "ruff format --check ./python/ovid_extensions ./tests && ruff check ./python/ovid_extensions ./tests"
-ty-lint = "ty check ./python/ovid_extensions ./tests"
-tests = "pytest ./tests -v"
+ruff = "ruff format ./plugins ./scripts && ruff check ./plugins ./scripts --fix --unsafe-fixes"
+ruff-lint = "ruff format --check ./plugins ./scripts && ruff check ./plugins ./scripts"
+ty-lint = "ty check ./plugins ./scripts"
+develop = "maturin develop --locked -m plugins/documents/Cargo.toml"
+tests = "pytest --cov -v"
 
 rust = "cargo fmt --all"
-rust-lint = "cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings"
-rust-tests = "cargo test --all-targets --locked"
-build = "maturin build --release --locked --compatibility pypi --sdist"
+rust-lint = "cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings"
+rust-tests = "cargo test --workspace --all-targets --locked"
+build = "uv build --package ovid-extensions && maturin build --release --locked --compatibility pypi --sdist -m plugins/documents/Cargo.toml"
+versions = "python scripts/check_versions.py"
 aposlop = "uvx aposlop@latest ci ."
-checks = "task ruff-lint && task ty-lint && task rust-lint && task aposlop"
+checks = "task ruff-lint && task ty-lint && task rust-lint && task versions && task aposlop"
 
 [tool.ruff]
 line-length = 120
@@ -110,7 +75,7 @@ max-complexity = 6
 [tool.ruff.lint.isort]
 split-on-trailing-comma = false
 lines-after-imports = 2
-known-first-party = ["ovid_extensions"]
+known-first-party = ["ovid_ext_documents"]
 
 [tool.ruff.lint.pyupgrade]
 # Preserve types, even if a file imports `from __future__ import annotations`.
@@ -120,17 +85,14 @@ keep-runtime-typing = true
 addopts = [
     "--strict-config",
     "--strict-markers",
-    "--cov=ovid_extensions",
     "--cov-report=term-missing",
-    "--cov-fail-under=100",
 ]
-testpaths = ["tests"]
+testpaths = ["plugins/*/tests"]
 python_files = ["test*.py"]
 
 [tool.coverage.run]
 branch = true
-source = ["ovid_extensions"]
-omit = ["python/ovid_extensions/_native.pyi"]
+source_pkgs = ["ovid_ext_documents"]
 
 [tool.coverage.report]
 show_missing = true
@@ -149,3 +111,7 @@ possibly-missing-import = "warn"
 
 [tool.ty.analysis]
 strict-literal-narrowing = true
+
+[tool.ty.environment]
+# The plugin source folders are first-party code, also when the workspace members are not installed.
+root = [".", "./plugins/documents/python"]

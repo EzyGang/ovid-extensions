@@ -1,6 +1,6 @@
-use crate::documents::docx::docx_sections;
-use crate::documents::pdf::pdf_pages;
-use crate::documents::{CancelToken, DocumentError, DocumentLimits, Window, WindowRequest};
+use crate::docx::docx_sections;
+use crate::pdf::pdf_pages;
+use crate::{CancelToken, DocumentError, DocumentLimits, Window, WindowRequest};
 
 /// Converts a window of the pages of a PDF to Markdown.
 pub(crate) fn extract_pdf(

@@ -4,7 +4,7 @@ from contextlib import suppress
 
 from ovid_core.read import ResourceReadError
 
-from ovid_extensions._native import CancelToken, NativeDocumentError
+from ovid_ext_documents._native import CancelToken, NativeDocumentError
 
 
 async def run_native[T](call: Callable[[CancelToken], T]) -> T:

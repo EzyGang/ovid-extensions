@@ -1,9 +1,7 @@
-use crate::documents::test_fixtures::{
+use crate::test_fixtures::{
     LIMITS, archive, cancelled, docx, encrypted_pdf, paragraph, pdf, window,
 };
-use crate::documents::{
-    CancelToken, DocumentError, DocumentLimits, Window, extract_docx, extract_pdf,
-};
+use crate::{CancelToken, DocumentError, DocumentLimits, Window, extract_docx, extract_pdf};
 
 #[test]
 fn pdf_pages_become_markdown_pages_in_a_bounded_window() {

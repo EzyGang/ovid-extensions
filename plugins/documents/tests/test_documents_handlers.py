@@ -8,7 +8,7 @@ from ovid_core.runtime.context import RunContext
 from ovid_core.runtime.identifiers import ConversationId, RunId
 from ovid_core.tools.base import ToolExecutionContext
 
-from ovid_extensions.documents.handlers import (
+from ovid_ext_documents.handlers import (
     CsvFormatHandler,
     DocumentFormatHandler,
     DocxFormatHandler,
