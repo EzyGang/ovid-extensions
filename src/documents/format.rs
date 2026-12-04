@@ -86,11 +86,13 @@ fn compound_file_has_workbook(head: &[u8]) -> bool {
         return false;
     };
 
-    sector.chunks_exact(128).any(|entry| {
+    sector.as_chunks::<128>().0.iter().any(|entry| {
         let length = usize::from(u16_at(entry, 64)).min(64);
         let name = entry[..length]
-            .chunks_exact(2)
-            .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|pair| u16::from_le_bytes(*pair))
             .take_while(|unit| *unit != 0)
             .collect::<Vec<_>>();
         let name = String::from_utf16_lossy(&name);
