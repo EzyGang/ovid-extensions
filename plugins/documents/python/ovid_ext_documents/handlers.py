@@ -12,6 +12,7 @@ from ovid_ext_documents._native import (
     DocumentRequest,
     NativeDocumentTable,
     NativeDocumentWindow,
+    extract_doc,
     extract_docx,
     extract_pdf,
     read_csv,
@@ -97,7 +98,7 @@ class PdfFormatHandler(DocumentFormatHandler):
 
 
 class DocxFormatHandler(DocumentFormatHandler):
-    """Render the headings, paragraphs, and tables of a DOCX document as Markdown in document order.
+    """Render the headings, paragraphs, lists, and tables of a DOCX document as Markdown in document order.
 
     Each heading starts a section, and `offset` and `limit` count sections.
     """
@@ -112,6 +113,25 @@ class DocxFormatHandler(DocumentFormatHandler):
 
     def _parser(self, document: DocumentRequest, source: ResourceSource, request: ResourceRequest) -> NativeParser:
         return partial(extract_docx, document)
+
+
+class DocFormatHandler(DocumentFormatHandler):
+    """Render the text of a Word 97-2003 DOC document as Markdown in document order.
+
+    Each heading starts a section, and `offset` and `limit` count sections. A DOC file is not a ZIP container, so
+    only the input byte limit of the router bounds it.
+    """
+
+    id = 'documents.doc'
+    media_types = ('application/msword',)
+    extensions = ('.doc',)
+    operations = ('extract',)
+    sniff_bytes = 8192
+    _formats = frozenset({'doc'})
+    _unit = 'pages'
+
+    def _parser(self, document: DocumentRequest, source: ResourceSource, request: ResourceRequest) -> NativeParser:
+        return partial(extract_doc, document)
 
 
 class SpreadsheetFormatHandler(DocumentFormatHandler):

@@ -21,7 +21,7 @@ def test_the_documents_plugin_is_discovered_through_its_entry_point() -> None:
     assert plugin.version == version('ovid-ext-documents')
 
 
-def test_enabling_the_plugin_registers_the_four_format_handlers() -> None:
+def test_enabling_the_plugin_registers_the_five_format_handlers() -> None:
     async def formats(enabled: bool) -> list[str]:
         config = OvidConfig(plugins={'documents': PluginConfig(enabled=enabled)})
         async with PluginHost.activate(config, discover_plugins()) as host:
@@ -30,6 +30,7 @@ def test_enabling_the_plugin_registers_the_four_format_handlers() -> None:
     assert asyncio.run(formats(True)) == [
         'documents.pdf',
         'documents.docx',
+        'documents.doc',
         'documents.spreadsheet',
         'documents.csv',
     ]

@@ -6,7 +6,7 @@ All packages have the same version and one release tag.
 
 | Plugin | Package | Contribution |
 | --- | --- | --- |
-| `documents` | [`ovid-ext-documents`](plugins/documents/README.md) | Rust format handlers for PDF, DOCX, XLSX, XLS, ODS, and CSV files in the Ovid Core `read` tool. |
+| `documents` | [`ovid-ext-documents`](plugins/documents/README.md) | Rust format handlers for PDF, DOCX, DOC, XLSX, XLS, ODS, and CSV files in the Ovid Core `read` tool. |
 
 The umbrella package `ovid-extensions` contains no code.
 It has one extra for each plugin, and each extra pins the plugin package to the same version.

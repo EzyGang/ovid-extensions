@@ -3,6 +3,7 @@
 pub(crate) enum DocumentFormat {
     Pdf,
     Docx,
+    Doc,
     Xlsx,
     Xls,
     Ods,
@@ -12,8 +13,9 @@ impl DocumentFormat {
     /// Detects the format from the first bytes of a file.
     ///
     /// For a ZIP container, the head must contain the local header of a `word/` or `xl/` entry, or
-    /// the ODS `mimetype` entry. For an XLS file, the head must contain the first directory sector
-    /// of the compound file. A ZIP container or a compound file with other entries has no format.
+    /// the ODS `mimetype` entry. For a DOC or XLS file, the head must contain the first directory
+    /// sector of the compound file. A ZIP container or a compound file with other entries has no
+    /// format.
     pub(crate) fn sniff(head: &[u8]) -> Option<Self> {
         if head.starts_with(b"%PDF-") {
             return Some(Self::Pdf);
@@ -21,8 +23,8 @@ impl DocumentFormat {
         if head.starts_with(ZIP_ENTRY) {
             return sniff_zip(head);
         }
-        if head.starts_with(COMPOUND_FILE) && compound_file_has_workbook(head) {
-            return Some(Self::Xls);
+        if head.starts_with(COMPOUND_FILE) {
+            return sniff_compound_file(head);
         }
 
         None
@@ -32,6 +34,7 @@ impl DocumentFormat {
         match self {
             Self::Pdf => "pdf",
             Self::Docx => "docx",
+            Self::Doc => "doc",
             Self::Xlsx => "xlsx",
             Self::Xls => "xls",
             Self::Ods => "ods",
@@ -75,18 +78,33 @@ fn sniff_zip(head: &[u8]) -> Option<DocumentFormat> {
     None
 }
 
-/// Returns `true` when the first directory sector in `head` names a `Workbook` or `Book` stream.
-fn compound_file_has_workbook(head: &[u8]) -> bool {
+/// Reads the streams at the root of a compound file: `WordDocument` is DOC, and `Workbook` or
+/// `Book` is XLS. Only the entries in the first directory sector of `head` count, so a stream of
+/// an embedded object never selects a format.
+fn sniff_compound_file(head: &[u8]) -> Option<DocumentFormat> {
     let sector_size = 1_usize << u16_at(head, 30).min(16);
     let first_directory = u32_at(head, 48) as usize;
     let start = first_directory
         .saturating_add(1)
         .saturating_mul(sector_size);
-    let Some(sector) = head.get(start..start.saturating_add(sector_size)) else {
-        return false;
-    };
+    let sector = head.get(start..start.saturating_add(sector_size))?;
+    let entries = sector.as_chunks::<128>().0;
 
-    sector.as_chunks::<128>().0.iter().any(|entry| {
+    let mut format = None;
+    let mut pending = vec![u32_at(entries.first()?, 76)];
+    let mut visits = 0_usize;
+    while let Some(id) = pending.pop() {
+        let Some(entry) = entries.get(id as usize) else {
+            continue;
+        };
+        visits += 1;
+        if visits > entries.len() {
+            break;
+        }
+        pending.extend([u32_at(entry, 68), u32_at(entry, 72)]);
+        if entry[66] != 2 {
+            continue;
+        }
         let length = usize::from(u16_at(entry, 64)).min(64);
         let name = entry[..length]
             .as_chunks::<2>()
@@ -96,9 +114,15 @@ fn compound_file_has_workbook(head: &[u8]) -> bool {
             .take_while(|unit| *unit != 0)
             .collect::<Vec<_>>();
         let name = String::from_utf16_lossy(&name);
-        entry[66] == 2
-            && (name.eq_ignore_ascii_case("Workbook") || name.eq_ignore_ascii_case("Book"))
-    })
+        if name.eq_ignore_ascii_case("WordDocument") {
+            return Some(DocumentFormat::Doc);
+        }
+        if name.eq_ignore_ascii_case("Workbook") || name.eq_ignore_ascii_case("Book") {
+            format = Some(DocumentFormat::Xls);
+        }
+    }
+
+    format
 }
 
 fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {

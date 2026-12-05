@@ -1,5 +1,4 @@
 mod archive;
-mod docx;
 mod encoding;
 mod extract;
 mod format;
@@ -15,14 +14,17 @@ mod tests_extract;
 mod tests_format;
 #[cfg(test)]
 mod tests_table;
+#[cfg(test)]
+mod tests_word;
 mod window;
+mod word;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use pyo3::prelude::*;
 
-pub(crate) use extract::{extract_docx, extract_pdf};
+pub(crate) use extract::{extract_doc, extract_docx, extract_pdf};
 pub(crate) use format::DocumentFormat;
 pub(crate) use table::{Table, read_csv, read_spreadsheet};
 pub(crate) use window::{Window, WindowRequest};

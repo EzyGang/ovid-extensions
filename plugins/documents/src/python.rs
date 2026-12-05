@@ -114,6 +114,7 @@ macro_rules! window_function {
 
 window_function!(extract_pdf, crate::extract_pdf);
 window_function!(extract_docx, crate::extract_docx);
+window_function!(extract_doc, crate::extract_doc);
 
 #[pyfunction(name = "read_spreadsheet")]
 #[pyo3(signature = (request, sheet, cancel))]
@@ -148,6 +149,7 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(sniff_format, module)?)?;
     module.add_function(wrap_pyfunction!(extract_pdf, module)?)?;
     module.add_function(wrap_pyfunction!(extract_docx, module)?)?;
+    module.add_function(wrap_pyfunction!(extract_doc, module)?)?;
     module.add_function(wrap_pyfunction!(py_read_spreadsheet, module)?)?;
     module.add_function(wrap_pyfunction!(py_read_csv, module)?)?;
     module.add(

@@ -1,12 +1,13 @@
 use crate::DocumentFormat;
-use crate::test_fixtures::{archive, docx, ods, pdf, xls, xlsx};
+use crate::test_fixtures::{archive, doc, docx, ods, pdf, xls, xlsx};
 
 #[test]
-fn sniff_detects_formats_from_the_head_and_inside_zip_containers() {
+fn sniff_detects_formats_from_the_head_and_inside_containers() {
     let head = |bytes: &[u8]| DocumentFormat::sniff(&bytes[..bytes.len().min(8192)]);
 
     assert_eq!(head(&pdf(&["One"])), Some(DocumentFormat::Pdf));
     assert_eq!(head(&docx("")), Some(DocumentFormat::Docx));
+    assert_eq!(head(&doc(&[(0, "Text")], false)), Some(DocumentFormat::Doc));
     assert_eq!(head(&xlsx("Sheet", &[&["a"]])), Some(DocumentFormat::Xlsx));
     assert_eq!(head(&ods("Sheet", &[&["a"]])), Some(DocumentFormat::Ods));
     assert_eq!(head(&xls("Sheet", &[&["a"]])), Some(DocumentFormat::Xls));
@@ -41,11 +42,12 @@ fn format_names_are_lowercase_extensions() {
     let names = [
         DocumentFormat::Pdf,
         DocumentFormat::Docx,
+        DocumentFormat::Doc,
         DocumentFormat::Xlsx,
         DocumentFormat::Xls,
         DocumentFormat::Ods,
     ]
     .map(DocumentFormat::name);
 
-    assert_eq!(names, ["pdf", "docx", "xlsx", "xls", "ods"]);
+    assert_eq!(names, ["pdf", "docx", "doc", "xlsx", "xls", "ods"]);
 }

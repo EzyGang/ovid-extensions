@@ -2,7 +2,7 @@ import asyncio
 import time
 
 import pytest
-from documents_fixtures import archive, docx, ods, paragraph, pdf, xls, xlsx
+from documents_fixtures import archive, doc, docx, ods, paragraph, pdf, xls, xlsx
 from ovid_core.read import Resource, ResourceLimits, ResourceReadError, ResourceRequest, ResourceSource
 from ovid_core.runtime.context import RunContext
 from ovid_core.runtime.identifiers import ConversationId, RunId
@@ -10,6 +10,7 @@ from ovid_core.tools.base import ToolExecutionContext
 
 from ovid_ext_documents.handlers import (
     CsvFormatHandler,
+    DocFormatHandler,
     DocumentFormatHandler,
     DocxFormatHandler,
     PdfFormatHandler,
@@ -39,10 +40,17 @@ def failure(handler: DocumentFormatHandler, data: bytes) -> tuple[str, str]:
 
 
 def test_handlers_declare_formats_operations_and_content_detection() -> None:
-    handlers = (PdfFormatHandler(), DocxFormatHandler(), SpreadsheetFormatHandler(), CsvFormatHandler())
+    handlers = (
+        PdfFormatHandler(),
+        DocxFormatHandler(),
+        DocFormatHandler(),
+        SpreadsheetFormatHandler(),
+        CsvFormatHandler(),
+    )
     heads = {
         'pdf': pdf(['One']),
         'docx': docx(paragraph('Text')),
+        'doc': doc([(0, 'Text')]),
         'xlsx': xlsx('Sheet', [['a']]),
         'xls': xls('Sheet', [['a']]),
         'ods': ods('Sheet', [['a']]),
@@ -58,12 +66,14 @@ def test_handlers_declare_formats_operations_and_content_detection() -> None:
     assert [(handler.id, handler.operations, handler.extensions) for handler in handlers] == [
         ('documents.pdf', ('extract',), ('.pdf',)),
         ('documents.docx', ('extract',), ('.docx',)),
+        ('documents.doc', ('extract',), ('.doc',)),
         ('documents.spreadsheet', ('table',), ('.xlsx', '.xls', '.ods')),
         ('documents.csv', ('table',), ('.csv', '.tsv')),
     ]
     assert matched == {
         'pdf': ['documents.pdf'],
         'docx': ['documents.docx'],
+        'doc': ['documents.doc'],
         'xlsx': ['documents.spreadsheet'],
         'xls': ['documents.spreadsheet'],
         'ods': ['documents.spreadsheet'],
@@ -73,9 +83,12 @@ def test_handlers_declare_formats_operations_and_content_detection() -> None:
     assert not CsvFormatHandler().matches(heads['text'])
 
 
-def test_pdf_and_docx_render_markdown_windows() -> None:
+def test_pdf_docx_and_doc_render_markdown_windows() -> None:
     pages = render(PdfFormatHandler(), pdf(['Alpha', 'Beta', 'Gamma']), request=ResourceRequest(offset=2, limit=1))
     sections = render(DocxFormatHandler(), docx(paragraph('Intro', 'Heading1') + paragraph('Body')))
+    word = render(
+        DocFormatHandler(), doc([(0, 'Preface'), (1, 'Overview'), (0, 'Body')]), request=ResourceRequest(offset=2)
+    )
 
     assert pages.model_dump(include={'text', 'content_type', 'offset', 'next_offset', 'total', 'truncated'}) == {
         'text': '<!-- Page 2 of 3 -->\n\nBeta',
@@ -87,6 +100,7 @@ def test_pdf_and_docx_render_markdown_windows() -> None:
     }
     assert pages.metadata == {}
     assert sections.text == '<!-- Section 1 of 1 -->\n\n# Intro\n\nBody'
+    assert (word.text, word.offset, word.total) == ('<!-- Section 2 of 2 -->\n\n# Overview\n\nBody', 2, 2)
 
 
 def test_page_and_row_caps_come_from_the_limits() -> None:
@@ -144,6 +158,11 @@ def test_expected_failures_become_read_errors() -> None:
         'unsupported',
         'The file is not an XLSX, XLS or ODS workbook',
     )
+    assert failure(DocFormatHandler(), doc([(0, 'Secret')], encrypted=True)) == (
+        'encrypted',
+        'The DOC document is encrypted',
+    )
+    assert failure(DocFormatHandler(), xls('Sheet', [['a']])) == ('damaged', 'The DOC document is not readable')
 
 
 def test_docx_zip_bomb_is_rejected_by_the_decompressed_size_cap() -> None:

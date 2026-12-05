@@ -2,7 +2,7 @@ import asyncio
 from pathlib import Path
 
 import pytest
-from documents_fixtures import archive, docx, ods, paragraph, pdf, table, xls, xlsx
+from documents_fixtures import archive, doc, docx, list_item, ods, paragraph, pdf, table, xls, xlsx
 from documents_read_support import RemoteScheme, documents_read
 from ovid_core.read import ResourceLimits, SchemeHandler
 from ovid_core.tools.models import ToolResult
@@ -39,10 +39,12 @@ def test_read_returns_one_markdown_page_for_each_pdf_page(tmp_path: Path) -> Non
     )
 
 
-def test_read_returns_docx_headings_paragraphs_and_tables_in_order(tmp_path: Path) -> None:
+def test_read_returns_docx_headings_paragraphs_lists_and_tables_in_order(tmp_path: Path) -> None:
     body = (
         paragraph('Overview', 'Heading1')
         + paragraph('First paragraph')
+        + list_item('Apples')
+        + list_item('Pears')
         + table([['Name', 'Value'], ['a', '1']])
         + paragraph('Details', 'Heading2')
         + paragraph('Last paragraph')
@@ -52,9 +54,27 @@ def test_read_returns_docx_headings_paragraphs_and_tables_in_order(tmp_path: Pat
     result = read(tmp_path, 'guide.docx', operation='extract')
 
     assert str(result.content).endswith(
-        '<!-- Section 1 of 2 -->\n\n# Overview\n\nFirst paragraph\n\n| Name | Value |\n| --- | --- |\n| a | 1 |'
-        '\n\n<!-- Section 2 of 2 -->\n\n## Details\n\nLast paragraph'
+        '<!-- Section 1 of 2 -->\n\n# Overview\n\nFirst paragraph\n\n- Apples\n- Pears\n\n'
+        '| Name | Value |\n| --- | --- |\n| a | 1 |\n\n<!-- Section 2 of 2 -->\n\n## Details\n\nLast paragraph'
     )
+
+
+def test_read_returns_doc_sections_by_extension_and_by_content(tmp_path: Path) -> None:
+    data = doc([(1, 'Overview'), (0, 'First paragraph')])
+    (tmp_path / 'notes.doc').write_bytes(data)
+    (tmp_path / 'notes').write_bytes(data)
+    (tmp_path / 'stock').write_bytes(xls('Stock', STOCK))
+
+    named = read(tmp_path, 'notes.doc')
+    detected = read(tmp_path, 'notes')
+    workbook = read(tmp_path, 'stock')
+
+    assert str(named.content) == (
+        'URL: notes.doc\nContent type: text/markdown\nWindow: from 1 of 1\n\n'
+        '<!-- Section 1 of 1 -->\n\n# Overview\n\nFirst paragraph'
+    )
+    assert str(detected.content).endswith('<!-- Section 1 of 1 -->\n\n# Overview\n\nFirst paragraph')
+    assert str(workbook.content).endswith('| name | qty |\n| --- | --- |\n| apple | 3 |\n| pear | 5 |\n| fig | 7 |')
 
 
 @pytest.mark.parametrize(

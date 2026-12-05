@@ -1,8 +1,8 @@
-use std::io::Cursor;
+use std::io::{Cursor, Read};
 
 use calamine::{Ods, OdsError, Reader, Sheets, Xls, XlsError, Xlsx, open_workbook_from_rs};
 
-use crate::archive::{open_archive, read_entry};
+use crate::archive::open_archive;
 use crate::encoding::decode_text;
 use crate::format::{COMPOUND_FILE, ODS_MIME_TYPE, ZIP_ENTRY};
 use crate::markdown;
@@ -68,7 +68,7 @@ pub(crate) fn read_spreadsheet(
     limits: &DocumentLimits,
     cancel: &CancelToken,
 ) -> Result<Table, DocumentError> {
-    let format = workbook_format(bytes, limits.max_decompressed_bytes, cancel)?;
+    let format = workbook_format(bytes, limits.max_decompressed_bytes)?;
     let mut workbook = open_workbook(bytes, format)?;
     cancel.checkpoint()?;
     let sheets = workbook.sheet_names();
@@ -109,11 +109,10 @@ struct RowCollector {
     total_columns: usize,
 }
 
-/// Detects the workbook format from the content, and checks the ZIP size of XLSX and ODS.
+/// Detects the workbook format from the content, and checks the ZIP container of XLSX and ODS.
 fn workbook_format(
     bytes: &[u8],
     max_decompressed_bytes: u64,
-    cancel: &CancelToken,
 ) -> Result<DocumentFormat, DocumentError> {
     if bytes.starts_with(COMPOUND_FILE) {
         return Ok(DocumentFormat::Xls);
@@ -128,8 +127,14 @@ fn workbook_format(
     if archive.index_for_name("xl/workbook.xml").is_some() {
         return Ok(DocumentFormat::Xlsx);
     }
-    let mime_type = read_entry(&mut archive, "mimetype", ODS_MIME_TYPE.len() as u64, cancel);
-    if mime_type.is_ok_and(|mime_type| mime_type == ODS_MIME_TYPE) {
+    let mut mime_type = Vec::new();
+    let read = archive.by_name("mimetype").is_ok_and(|entry| {
+        entry
+            .take(ODS_MIME_TYPE.len() as u64 + 1)
+            .read_to_end(&mut mime_type)
+            .is_ok()
+    });
+    if read && mime_type == ODS_MIME_TYPE {
         return Ok(DocumentFormat::Ods);
     }
 

@@ -99,16 +99,30 @@ pub(crate) fn archive(entries: &[(&str, &[u8])]) -> Vec<u8> {
     writer.finish().expect("finish archive").into_inner()
 }
 
-/// Builds a DOCX document with the given `w:body` content.
+/// Builds a DOCX document with the given `w:body` content, two heading styles and two lists.
+///
+/// `Heading1` and `Heading2` are headings. List 1 is bulleted and list 2 is numbered.
 pub(crate) fn docx(body: &str) -> Vec<u8> {
-    let document = format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><w:document \
-         xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>{body}\
-         </w:body></w:document>"
+    let document = format!("<w:document xmlns:w=\"{WORD}\"><w:body>{body}</w:body></w:document>");
+    let styles = format!(
+        "<w:styles xmlns:w=\"{WORD}\"><w:style w:type=\"paragraph\" w:styleId=\"Heading1\"><w:name \
+         w:val=\"heading 1\"/><w:pPr><w:outlineLvl w:val=\"0\"/></w:pPr></w:style><w:style \
+         w:type=\"paragraph\" w:styleId=\"Heading2\"><w:name w:val=\"heading 2\"/><w:pPr>\
+         <w:outlineLvl w:val=\"1\"/></w:pPr></w:style></w:styles>"
+    );
+    let numbering = format!(
+        "<w:numbering xmlns:w=\"{WORD}\"><w:abstractNum w:abstractNumId=\"0\"><w:lvl w:ilvl=\"0\">\
+         <w:start w:val=\"1\"/><w:numFmt w:val=\"bullet\"/><w:lvlText w:val=\"*\"/></w:lvl>\
+         </w:abstractNum><w:abstractNum w:abstractNumId=\"1\"><w:lvl w:ilvl=\"0\"><w:start \
+         w:val=\"1\"/><w:numFmt w:val=\"decimal\"/><w:lvlText w:val=\"%1.\"/></w:lvl>\
+         </w:abstractNum><w:num w:numId=\"1\"><w:abstractNumId w:val=\"0\"/></w:num><w:num \
+         w:numId=\"2\"><w:abstractNumId w:val=\"1\"/></w:num></w:numbering>"
     );
     archive(&[
         ("[Content_Types].xml", CONTENT_TYPES.as_bytes()),
         ("word/document.xml", document.as_bytes()),
+        ("word/styles.xml", styles.as_bytes()),
+        ("word/numbering.xml", numbering.as_bytes()),
     ])
 }
 
@@ -117,6 +131,103 @@ pub(crate) fn paragraph(style: Option<&str>, text: &str) -> String {
         format!("<w:pPr><w:pStyle w:val=\"{style}\"/></w:pPr>")
     });
     format!("<w:p>{properties}<w:r><w:t>{text}</w:t></w:r></w:p>")
+}
+
+/// Builds a paragraph of list `list`, 1 bulleted or 2 numbered, at the first level.
+pub(crate) fn list_item(list: u8, text: &str) -> String {
+    format!(
+        "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"{list}\"/></w:numPr></w:pPr>\
+         <w:r><w:t>{text}</w:t></w:r></w:p>"
+    )
+}
+
+/// Builds a Word 97 DOC document with compressed text in one piece.
+///
+/// Each paragraph has a style: 0 is "Normal" and 1 is "heading 1". `encrypted` sets the
+/// encryption flag of the File Information Block.
+pub(crate) fn doc(paragraphs: &[(u16, &str)], encrypted: bool) -> Vec<u8> {
+    let mut text = Vec::new();
+    let mut starts = Vec::new();
+    for (_, paragraph) in paragraphs {
+        starts.push(text.len());
+        text.extend(paragraph.bytes());
+        text.push(b'\r');
+    }
+    let fc = |cp: usize| u32::try_from(DOC_TEXT_AT + cp).expect("file offset");
+    let fkp_at = (DOC_TEXT_AT + text.len()).div_ceil(512) * 512;
+
+    // One page of paragraph properties: the paragraph bounds, then each paragraph's style.
+    let mut page = vec![0_u8; 512];
+    let count = paragraphs.len();
+    for (index, start) in starts.iter().chain([&text.len()]).enumerate() {
+        page[index * 4..index * 4 + 4].copy_from_slice(&fc(*start).to_le_bytes());
+    }
+    for (index, (style, _)) in paragraphs.iter().enumerate() {
+        let at = 504 - index * 4;
+        page[at..at + 4].copy_from_slice(&[[0, 1], style.to_le_bytes()].concat());
+        page[4 * (count + 1) + index * 13] = u8::try_from(at / 2).expect("page offset");
+    }
+    page[511] = u8::try_from(count).expect("paragraph count");
+
+    // The table stream: one piece of compressed text, the paragraph property index, the styles.
+    let piece = (DOC_TEXT_AT as u32 * 2) | 0x4000_0000;
+    let words = |values: &[u32]| {
+        values
+            .iter()
+            .flat_map(|value| value.to_le_bytes())
+            .collect::<Vec<_>>()
+    };
+    let mut table = [&[0x02][..], &words(&[16, 0, text.len() as u32]), &[0, 0]].concat();
+    table.extend(words(&[piece]));
+    table.extend([0, 0]);
+    let papx_at = table.len();
+    table.extend(words(&[fc(0), fc(text.len()), (fkp_at / 512) as u32]));
+    let styles_at = table.len();
+    table.extend(doc_styles());
+
+    // The File Information Block: identifier, version, flags, text length and table positions.
+    let mut word = vec![0_u8; fkp_at + 512];
+    word[0..4].copy_from_slice(&[0xec, 0xa5, 0xc1, 0x00]);
+    let flags: u16 = 0x0200 | if encrypted { 0x0100 } else { 0 };
+    word[0x0a..0x0c].copy_from_slice(&flags.to_le_bytes());
+    word[32..34].copy_from_slice(&14_u16.to_le_bytes());
+    word[62..64].copy_from_slice(&22_u16.to_le_bytes());
+    word[76..80].copy_from_slice(&(text.len() as u32).to_le_bytes());
+    word[152..154].copy_from_slice(&93_u16.to_le_bytes());
+    for (index, at, length) in [
+        (1, styles_at, table.len() - styles_at),
+        (13, papx_at, 12),
+        (33, 0, papx_at),
+    ] {
+        let pair = 154 + index * 8;
+        word[pair..pair + 8].copy_from_slice(&words(&[at as u32, length as u32]));
+    }
+    word[DOC_TEXT_AT..DOC_TEXT_AT + text.len()].copy_from_slice(&text);
+    word[fkp_at..].copy_from_slice(&page);
+
+    let mut container =
+        cfb::CompoundFile::create_with_version(cfb::Version::V3, Cursor::new(Vec::new()))
+            .expect("container");
+    for (name, data) in [("/WordDocument", word), ("/1Table", table)] {
+        let mut stream = container.create_stream(name).expect("stream");
+        stream.write_all(&data).expect("stream data");
+    }
+    container.flush().expect("flush container");
+    container.into_inner().into_inner()
+}
+
+/// The style sheet of a DOC document: "Normal" and "heading 1".
+fn doc_styles() -> Vec<u8> {
+    let mut styles = [&18_u16.to_le_bytes()[..], &[2, 0, 10, 0], &[0; 14]].concat();
+    for (identifier, name) in [(0_u16, "Normal"), (1, "heading 1")] {
+        let mut style = [&identifier.to_le_bytes()[..], &[0; 8]].concat();
+        style.extend((name.len() as u16).to_le_bytes());
+        style.extend(name.encode_utf16().flat_map(u16::to_le_bytes));
+        style.extend([0, 0]);
+        styles.extend((style.len() as u16).to_le_bytes());
+        styles.extend(style);
+    }
+    styles
 }
 
 /// Builds an XLSX workbook with one sheet of inline string cells.
@@ -287,6 +398,8 @@ fn directory_entry(name: &str, kind: u8, child: u32, start: u32, size: u32) -> V
     entry
 }
 
+const WORD: &str = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+const DOC_TEXT_AT: usize = 1024;
 const END: u32 = 0xffff_fffe;
 const FREE: u32 = 0xffff_ffff;
 const MAIN: &str = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
