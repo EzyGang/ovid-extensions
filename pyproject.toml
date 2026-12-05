@@ -1,0 +1,117 @@
+# The repository root is a virtual uv workspace. It holds the shared tool settings and no package.
+[tool.uv.workspace]
+members = ["plugins/*", "extensions"]
+
+[tool.uv.sources]
+ovid-ext-documents = { workspace = true }
+ovid-extensions = { workspace = true }
+
+[dependency-groups]
+dev = [
+    # The umbrella extras install every plugin package of the workspace.
+    "ovid-extensions[documents]",
+    "coverage[toml]>=7.15.2",
+    "maturin>=1.9.4,<2.0.0",
+    # The documents tests read workspace files through the ovid-native file handler.
+    "ovid-native>=0.1.0,<0.2.0",
+    "pytest>=9.1.1",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.16.1",
+    "taskipy>=1.14.1",
+    "ty>=0.0.65",
+]
+
+[tool.taskipy.tasks]
+format-and-lint = "task ruff && task ty-lint && task rust && task rust-lint && task aposlop"
+
+ruff = "ruff format ./plugins ./scripts && ruff check ./plugins ./scripts --fix --unsafe-fixes"
+ruff-lint = "ruff format --check ./plugins ./scripts && ruff check ./plugins ./scripts"
+ty-lint = "ty check ./plugins ./scripts"
+develop = "maturin develop --locked -m plugins/documents/Cargo.toml"
+tests = "pytest --cov -v"
+
+rust = "cargo fmt --all"
+rust-lint = "cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings"
+rust-tests = "cargo test --workspace --all-targets --locked"
+build = "uv build --package ovid-extensions && maturin build --release --locked --compatibility pypi --sdist -m plugins/documents/Cargo.toml"
+versions = "python scripts/check_versions.py"
+aposlop = "uvx aposlop@latest ci ."
+checks = "task ruff-lint && task ty-lint && task rust-lint && task versions && task aposlop"
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["site-packages", "*.pyi"]
+target-version = 'py314'
+
+[tool.ruff.lint]
+extend-select = ["ANN", "PYI", "PGH003"]
+preview = true
+fixable = ["ALL"]
+unfixable = []
+select = [
+    "E",  # pycodestyle errors
+    "W",  # pycodestyle warnings
+    "F",  # pyflakes
+    "I",  # isort
+    "C",  # flake8-comprehensions
+    "B",  # flake8-bugbear
+    "UP",  # pyupgrade
+]
+ignore = [
+    "B008",  # do not perform function calls in argument defaults
+    "C901",  # too complex
+]
+
+[tool.ruff.format]
+quote-style = 'single'
+indent-style = 'space'
+line-ending = 'auto'
+skip-magic-trailing-comma = false
+exclude = ['*.pyi']
+
+[tool.ruff.lint.mccabe]
+max-complexity = 6
+
+[tool.ruff.lint.isort]
+split-on-trailing-comma = false
+lines-after-imports = 2
+known-first-party = ["ovid_ext_documents"]
+
+[tool.ruff.lint.pyupgrade]
+# Preserve types, even if a file imports `from __future__ import annotations`.
+keep-runtime-typing = true
+
+[tool.pytest.ini_options]
+addopts = [
+    "--strict-config",
+    "--strict-markers",
+    "--cov-report=term-missing",
+]
+testpaths = ["plugins/*/tests"]
+python_files = ["test*.py"]
+
+[tool.coverage.run]
+branch = true
+source_pkgs = ["ovid_ext_documents"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 100
+
+[tool.ty.rules]
+blanket-ignore-comment = "error"
+missing-type-argument = "error"
+possibly-unresolved-reference = "warn"
+unsupported-dynamic-base = "warn"
+
+division-by-zero = "warn"
+possibly-missing-attribute = "warn"
+possibly-missing-import = "warn"
+
+[tool.ty.analysis]
+strict-literal-narrowing = true
+
+[tool.ty.environment]
+# The plugin source folders are first-party code, also when the workspace members are not installed.
+root = [".", "./plugins/documents/python"]

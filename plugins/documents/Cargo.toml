@@ -1,0 +1,30 @@
+[package]
+name = "ovid-ext-documents"
+description = "Rust format handlers for PDF, DOCX, DOC, spreadsheets and CSV in the Ovid read tool"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+publish = false
+
+[lib]
+name = "_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+calamine = "=0.39.0"
+chardetng = "=1.0.0"
+csv = "=1.4.0"
+encoding_rs = "=0.8.35"
+pdf-inspector = "=1.27.1"
+pyo3 = { workspace = true }
+undoc = { version = "=0.30.0", default-features = false, features = ["docx", "doc", "codepages"] }
+zip = { version = "=9.9.0", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+cfb = "=0.16.0"
+
+[lints]
+workspace = true
