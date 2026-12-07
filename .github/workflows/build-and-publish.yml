@@ -266,11 +266,14 @@ jobs:
           path: dist
           merge-multiple: true
       # One upload publishes every package. Each PyPI project needs a pending or trusted publisher for this
-      # repository, this workflow and the `release` environment.
+      # repository, this workflow and the `release` environment. PyPI keeps only one pending publisher for one
+      # configuration, so a release with two new projects fails for the second one. Add its pending publisher
+      # after the first project exists, then re-run this job. `skip-existing` skips the files already uploaded.
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           print-hash: true
+          skip-existing: true
       # The action attaches files only on `release` events, so this run attaches them to the release of the tag.
       - name: Sign the distributions
         uses: sigstore/gh-action-sigstore-python@790bc6befb9d733738f18d8f895854b453640ec9 # v3.5.0

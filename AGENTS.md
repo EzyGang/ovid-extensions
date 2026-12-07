@@ -76,7 +76,7 @@ Generated extensions, Python caches, `target/`, `dist/`, and coverage output are
 4. Add the extra `<plugin> = ["ovid-ext-<plugin>==<version>"]` to `extensions/pyproject.toml`, and add it to `ovid-extensions[...]` in the root `dev` group.
 5. Add the import package to `known-first-party`, `source_pkgs`, and the ty `root` list. For Rust code, add `maturin develop` for the plugin to the `develop` and `build` tasks.
 6. Add the plugin to the `plugin` matrix of `ci.yml`. The release workflow finds Rust plugins and pure Python plugins in `plugins/` without a change.
-7. Make a pending publisher on PyPI for `ovid-ext-<plugin>` with this repository, the `build-and-publish.yml` workflow, and the `release` environment.
+7. Make a pending publisher on PyPI for `ovid-ext-<plugin>` with this repository, the `build-and-publish.yml` workflow, and the `release` environment. PyPI keeps only one pending publisher for this configuration, so make it only after every earlier package exists on PyPI.
 8. Add the plugin to the root README and to `CHANGELOG.md`.
 
 `uv run task versions` fails when a plugin has no umbrella extra or another version.
@@ -96,7 +96,7 @@ Generated extensions, Python caches, `target/`, `dist/`, and coverage output are
 2. The owner tags `v<version>` on that branch.
 3. The owner runs the manual "Build and Publish" workflow on the tag.
 4. The workflow runs the version check with the tag. It builds each pure Python package with `uv build --package`, and five `abi3` wheels and one source distribution for each Rust plugin. Then it checks the exact set of files.
-5. One Trusted Publishing upload publishes all files to PyPI. The workflow signs the files with Sigstore and attaches them to the GitHub release of the tag.
+5. One Trusted Publishing upload publishes all files to PyPI. The workflow signs the files with Sigstore and attaches them to the GitHub release of the tag. If a new project has no publisher yet because of the one-pending-publisher limit, its upload fails: add its pending publisher and re-run the failed job. The upload skips the files that already exist.
 6. The `rc/<version>` branch merges into `main`.
 
 When a plugin needs a new `ovid-core` version, release `ovid-core` first.
