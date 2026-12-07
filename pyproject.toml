@@ -10,15 +10,15 @@ ovid-extensions = { workspace = true }
 dev = [
     # The umbrella extras install every plugin package of the workspace.
     "ovid-extensions[documents]",
-    "coverage[toml]>=7.15.2",
-    "maturin>=1.9.4,<2.0.0",
+    "coverage[toml]>=7.18.0",
+    "maturin>=1.16.0,<2.0.0",
     # The documents tests read workspace files through the ovid-native file handler.
     "ovid-native>=0.1.0,<0.2.0",
-    "pytest>=9.1.1",
+    "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
-    "ruff>=0.16.1",
+    "ruff>=0.17.6",
     "taskipy>=1.14.1",
-    "ty>=0.0.65",
+    "ty>=1.1.0",
 ]
 
 [tool.taskipy.tasks]
