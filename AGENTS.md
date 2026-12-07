@@ -75,7 +75,7 @@ Generated extensions, Python caches, `target/`, `dist/`, and coverage output are
 3. The uv workspace finds the folder through `plugins/*`. Add `ovid-ext-<plugin> = { workspace = true }` to `[tool.uv.sources]` of the root `pyproject.toml`.
 4. Add the extra `<plugin> = ["ovid-ext-<plugin>==<version>"]` to `extensions/pyproject.toml`, and add it to `ovid-extensions[...]` in the root `dev` group.
 5. Add the import package to `known-first-party`, `source_pkgs`, and the ty `root` list. For Rust code, add `maturin develop` for the plugin to the `develop` and `build` tasks.
-6. Add the plugin to the `plugin` matrix of `ci.yml`. The release workflow finds Rust plugins and pure Python plugins in `plugins/` without a change.
+6. Add the plugin to the `plugin` matrix of `ci.yml`. The release workflow finds Rust plugins and pure Python plugins in `plugins/` without a change. The owner adds the three `Tests and build (<plugin>, <os>)` checks to the required checks of the `Protect main` ruleset.
 7. Make a pending publisher on PyPI for `ovid-ext-<plugin>` with this repository, the `build-and-publish.yml` workflow, and the `release` environment. PyPI keeps only one pending publisher for this configuration, so make it only after every earlier package exists on PyPI.
 8. Add the plugin to the root README and to `CHANGELOG.md`.
 
