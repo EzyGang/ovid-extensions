@@ -1,5 +1,51 @@
 # Ovid extensions
 
-Ovid extensions that EzyGang publishes. Each folder in `packages/` is one Python package with its own version and its own `ovid_core.plugins.v1` entry point. The packages build on the `ovid-core` plugin and resource contracts and on the published `ovid-native` crates.
+This repository contains the Ovid plugins that EzyGang supports.
+Each plugin is a separate Python package with an entry point in the `ovid_core.plugins.v1` group.
+All packages have the same version and one release tag.
 
-The first package is `ovid-ext-documents`, which reads PDF, DOCX, spreadsheet and CSV files through the `ovid-core` `read` tool.
+| Plugin | Package | Contribution |
+| --- | --- | --- |
+| `documents` | [`ovid-ext-documents`](plugins/documents/README.md) | Rust format handlers for PDF, DOCX, DOC, XLSX, XLS, ODS, and CSV files in the Ovid Core `read` tool. |
+
+The umbrella package `ovid-extensions` contains no code.
+It has one extra for each plugin, and each extra pins the plugin package to the same version.
+
+## Install
+
+Install one plugin package:
+
+```bash
+uv add ovid-ext-documents
+```
+
+Or install it through the umbrella package:
+
+```bash
+uv add "ovid-extensions[documents]"
+```
+
+The packages need Python 3.14 and `ovid-core` 0.1.
+
+## Enable a plugin
+
+Installing a plugin does not change an agent.
+The application enables each plugin in `OvidConfig.plugins` and activates the plugins with `PluginHost`:
+
+```python
+from ovid_core.agents import AgentFactory
+from ovid_core.config import OvidConfig, PluginConfig
+from ovid_core.plugins import PluginHost, discover_plugins
+
+
+config = OvidConfig(plugins={'documents': PluginConfig()})
+
+async with PluginHost.activate(config, discover_plugins()) as plugins:
+    factory = AgentFactory(config=config, content_formats=plugins.content_formats)
+```
+
+The README of each plugin describes its contributions and its limits.
+
+## Development
+
+See [AGENTS.md](AGENTS.md) for the layout, the repository rules, the commands, and the release flow.

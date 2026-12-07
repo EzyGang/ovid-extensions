@@ -1,0 +1,4 @@
+# Manually excluded Aposlop findings.
+# Remove an ID to report that finding again.
+# The PDF, DOCX and DOC handlers declare different format contracts and native parsers; DocumentFormatHandler owns the shared render.
+qsOCB
