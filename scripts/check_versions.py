@@ -12,16 +12,16 @@ from pathlib import Path
 from typing import Any
 
 
-def main(arguments: list[str]) -> int:
+def check_versions(arguments: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument('--tag', help='the release tag, for example v0.1.0')
     options = parser.parse_args(arguments)
 
     root: Path = options.root
-    umbrella = _project(root / 'extensions' / 'pyproject.toml')
+    umbrella = _read_project(root / 'extensions' / 'pyproject.toml')
     version = umbrella['version']
-    problems = [*_plugin_problems(root, version), *_extra_problems(root, umbrella, version)]
+    problems = [*_find_plugin_problems(root, version), *_find_extra_problems(root, umbrella, version)]
     if options.tag is not None and options.tag != f'v{version}':
         problems.append(f'The tag {options.tag} is not v{version}')
     if problems:
@@ -32,25 +32,25 @@ def main(arguments: list[str]) -> int:
     return 0
 
 
-def _plugin_problems(root: Path, version: str) -> list[str]:
+def _find_plugin_problems(root: Path, version: str) -> list[str]:
     workspace = tomllib.loads((root / 'Cargo.toml').read_text())['workspace']['package']['version']
     problems = [] if workspace == version else [f'The Cargo workspace has version {workspace}, not {version}']
-    for folder in _plugin_folders(root):
-        project = _project(folder / 'pyproject.toml')
+    for folder in _find_plugin_folders(root):
+        project = _read_project(folder / 'pyproject.toml')
         if project['name'] != f'ovid-ext-{folder.name}':
             problems.append(f'The package in plugins/{folder.name} is {project["name"]}, not ovid-ext-{folder.name}')
         if project['version'] != version:
             problems.append(f'{project["name"]} has version {project["version"]}, not {version}')
-        crate = _crate_version(folder / 'Cargo.toml')
+        crate = _read_crate_version(folder / 'Cargo.toml')
         if crate not in {None, version}:
             problems.append(f'The crate in plugins/{folder.name} has version {crate}, not {version}')
 
     return problems
 
 
-def _extra_problems(root: Path, umbrella: dict[str, Any], version: str) -> list[str]:
+def _find_extra_problems(root: Path, umbrella: dict[str, Any], version: str) -> list[str]:
     extras: dict[str, list[str]] = umbrella.get('optional-dependencies', {})
-    plugins = {folder.name for folder in _plugin_folders(root)}
+    plugins = {folder.name for folder in _find_plugin_folders(root)}
     problems = [f'ovid-extensions has no extra for the plugin {name}' for name in sorted(plugins - set(extras))]
     problems.extend(f'ovid-extensions has the extra {name} without a plugin' for name in sorted(set(extras) - plugins))
     for name in sorted(plugins & set(extras)):
@@ -61,15 +61,15 @@ def _extra_problems(root: Path, umbrella: dict[str, Any], version: str) -> list[
     return problems
 
 
-def _plugin_folders(root: Path) -> list[Path]:
+def _find_plugin_folders(root: Path) -> list[Path]:
     return sorted(path.parent for path in (root / 'plugins').glob('*/pyproject.toml'))
 
 
-def _project(path: Path) -> dict[str, Any]:
+def _read_project(path: Path) -> dict[str, Any]:
     return tomllib.loads(path.read_text())['project']
 
 
-def _crate_version(path: Path) -> str | None:
+def _read_crate_version(path: Path) -> str | None:
     """Return the explicit version of a plugin crate, or `None` for no crate or the Cargo workspace version."""
     if not path.exists():
         return None
@@ -79,4 +79,4 @@ def _crate_version(path: Path) -> str | None:
 
 
 if __name__ == '__main__':
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(check_versions(sys.argv[1:]))

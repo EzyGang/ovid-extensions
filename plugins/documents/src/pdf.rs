@@ -5,7 +5,7 @@ use crate::{CancelToken, DocumentError};
 /// Converts `count` pages from the zero-based page `start` of a PDF to Markdown.
 ///
 /// Returns the page count of the document and the Markdown of each selected page.
-pub(crate) fn pdf_pages(
+pub(crate) fn extract_pdf_pages(
     bytes: &[u8],
     start: usize,
     count: usize,
@@ -15,11 +15,11 @@ pub(crate) fn pdf_pages(
         PdfError::Encrypted => DocumentError::Encrypted("The PDF is encrypted".to_owned()),
         _ => DocumentError::Damaged("The file is not a readable PDF".to_owned()),
     };
-    cancel.checkpoint()?;
+    cancel.check_cancelled()?;
     let total = pdf_inspector::detect_pdf_mem(bytes)
         .map_err(map_error)?
         .page_count as usize;
-    cancel.checkpoint()?;
+    cancel.check_cancelled()?;
     let pages = (start.min(total)..start.saturating_add(count).min(total))
         .filter_map(|page| u32::try_from(page).ok())
         .collect::<Vec<_>>();
@@ -29,7 +29,7 @@ pub(crate) fn pdf_pages(
 
     let extraction =
         pdf_inspector::extract_pages_markdown_mem(bytes, Some(&pages)).map_err(map_error)?;
-    cancel.checkpoint()?;
+    cancel.check_cancelled()?;
 
     Ok((
         total,

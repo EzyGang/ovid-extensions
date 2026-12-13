@@ -32,7 +32,6 @@ class DocumentFormatHandler(ABC):
 
     `offset` and `limit` count pages or sections for the `extract` handlers and data rows for the `table` handlers.
     The text keeps whole units within `limits.output_chars`, and `next_offset` names the first unit after the window.
-    `max_decompressed_bytes` bounds the sum of the uncompressed entry sizes of a ZIP container.
     """
 
     id: str
@@ -42,9 +41,6 @@ class DocumentFormatHandler(ABC):
     sniff_bytes: int
     _formats: frozenset[str]
     _unit: Literal['pages', 'rows']
-
-    def __init__(self, *, max_decompressed_bytes: int = MAX_DECOMPRESSED_BYTES) -> None:
-        self._max_decompressed_bytes = max_decompressed_bytes
 
     def matches(self, head: bytes) -> bool:
         return sniff_format(head) in self._formats
@@ -64,14 +60,14 @@ class DocumentFormatHandler(ABC):
             max_units=limits.pages if self._unit == 'pages' else limits.rows,
             max_columns=limits.columns,
             max_chars=limits.output_chars,
-            max_decompressed_bytes=self._max_decompressed_bytes,
+            max_decompressed_bytes=MAX_DECOMPRESSED_BYTES,
         )
-        result = await run_native(self._parser(document, source, request))
+        result = await run_native(self._build_parser(document, source, request))
 
         return Resource(
             text=result.text,
             content_type='text/markdown',
-            metadata=_metadata(result),
+            metadata=_build_metadata(result),
             offset=result.offset,
             next_offset=result.next_offset,
             total=result.total,
@@ -79,7 +75,9 @@ class DocumentFormatHandler(ABC):
         )
 
     @abstractmethod
-    def _parser(self, document: DocumentRequest, source: ResourceSource, request: ResourceRequest) -> NativeParser: ...
+    def _build_parser(
+        self, document: DocumentRequest, source: ResourceSource, request: ResourceRequest
+    ) -> NativeParser: ...
 
 
 class PdfFormatHandler(DocumentFormatHandler):
@@ -93,7 +91,9 @@ class PdfFormatHandler(DocumentFormatHandler):
     _formats = frozenset({'pdf'})
     _unit = 'pages'
 
-    def _parser(self, document: DocumentRequest, source: ResourceSource, request: ResourceRequest) -> NativeParser:
+    def _build_parser(
+        self, document: DocumentRequest, source: ResourceSource, request: ResourceRequest
+    ) -> NativeParser:
         return partial(extract_pdf, document)
 
 
@@ -111,7 +111,9 @@ class DocxFormatHandler(DocumentFormatHandler):
     _formats = frozenset({'docx'})
     _unit = 'pages'
 
-    def _parser(self, document: DocumentRequest, source: ResourceSource, request: ResourceRequest) -> NativeParser:
+    def _build_parser(
+        self, document: DocumentRequest, source: ResourceSource, request: ResourceRequest
+    ) -> NativeParser:
         return partial(extract_docx, document)
 
 
@@ -130,7 +132,9 @@ class DocFormatHandler(DocumentFormatHandler):
     _formats = frozenset({'doc'})
     _unit = 'pages'
 
-    def _parser(self, document: DocumentRequest, source: ResourceSource, request: ResourceRequest) -> NativeParser:
+    def _build_parser(
+        self, document: DocumentRequest, source: ResourceSource, request: ResourceRequest
+    ) -> NativeParser:
         return partial(extract_doc, document)
 
 
@@ -152,7 +156,9 @@ class SpreadsheetFormatHandler(DocumentFormatHandler):
     _formats = frozenset({'xlsx', 'xls', 'ods'})
     _unit = 'rows'
 
-    def _parser(self, document: DocumentRequest, source: ResourceSource, request: ResourceRequest) -> NativeParser:
+    def _build_parser(
+        self, document: DocumentRequest, source: ResourceSource, request: ResourceRequest
+    ) -> NativeParser:
         return partial(read_spreadsheet, document, request.sheet)
 
 
@@ -171,12 +177,14 @@ class CsvFormatHandler(DocumentFormatHandler):
     _formats = frozenset()
     _unit = 'rows'
 
-    def _parser(self, document: DocumentRequest, source: ResourceSource, request: ResourceRequest) -> NativeParser:
+    def _build_parser(
+        self, document: DocumentRequest, source: ResourceSource, request: ResourceRequest
+    ) -> NativeParser:
         tabs = source.media_type == 'text/tab-separated-values' or source.name.lower().endswith('.tsv')
         return partial(read_csv, document, ord('\t' if tabs else ','))
 
 
-def _metadata(result: NativeDocumentWindow | NativeDocumentTable) -> dict[str, JsonValue]:
+def _build_metadata(result: NativeDocumentWindow | NativeDocumentTable) -> dict[str, JsonValue]:
     if isinstance(result, NativeDocumentWindow):
         return {}
 

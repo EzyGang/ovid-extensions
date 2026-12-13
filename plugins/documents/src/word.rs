@@ -9,32 +9,32 @@ use crate::{CancelToken, DocumentError};
 /// Converts a DOCX document to Markdown sections in document order.
 ///
 /// The ZIP container must pass the size and compression pre-check before the parser reads it.
-pub(crate) fn docx_sections(
+pub(crate) fn extract_docx_sections(
     bytes: &[u8],
     max_decompressed_bytes: u64,
     cancel: &CancelToken,
 ) -> Result<Vec<String>, DocumentError> {
-    cancel.checkpoint()?;
+    cancel.check_cancelled()?;
     open_archive(bytes, max_decompressed_bytes)?;
     let parsed = DocxParser::from_bytes(bytes.to_vec()).and_then(|mut parser| parser.parse());
 
-    markdown_sections("DOCX", parsed, cancel)
+    render_markdown_sections("DOCX", parsed, cancel)
 }
 
 /// Converts a Word 97-2003 DOC document to Markdown sections in document order.
-pub(crate) fn doc_sections(
+pub(crate) fn extract_doc_sections(
     bytes: &[u8],
     cancel: &CancelToken,
 ) -> Result<Vec<String>, DocumentError> {
-    cancel.checkpoint()?;
+    cancel.check_cancelled()?;
     let parsed = DocParser::from_bytes(bytes.to_vec()).and_then(|mut parser| parser.parse());
 
-    markdown_sections("DOC", parsed, cancel)
+    render_markdown_sections("DOC", parsed, cancel)
 }
 
 /// Renders a parsed document to Markdown and splits it before each heading. The content before
 /// the first heading is the first section.
-fn markdown_sections(
+fn render_markdown_sections(
     name: &str,
     parsed: undoc::Result<Document>,
     cancel: &CancelToken,
@@ -49,10 +49,10 @@ fn markdown_sections(
         _ => DocumentError::Damaged(format!("The {name} document is not readable")),
     };
     let document = parsed.map_err(failure)?;
-    cancel.checkpoint()?;
+    cancel.check_cancelled()?;
     let markdown =
         to_markdown(&document, &RenderOptions::default().with_images(false)).map_err(failure)?;
-    cancel.checkpoint()?;
+    cancel.check_cancelled()?;
 
     let mut sections = Vec::new();
     let mut section = String::new();

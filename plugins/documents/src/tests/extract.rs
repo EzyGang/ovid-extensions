@@ -1,18 +1,21 @@
-use crate::test_fixtures::{LIMITS, cancelled, encrypted_pdf, pdf, window};
+use super::fixtures::{
+    LIMITS, build_encrypted_pdf, build_pdf, build_window_request, create_cancelled_token,
+};
 use crate::{CancelToken, DocumentError, DocumentLimits, Window, extract_pdf};
 
 #[test]
 fn pdf_pages_become_markdown_pages_in_a_bounded_window() {
-    let bytes = pdf(&["Alpha page", "Beta page", "Gamma page"]);
+    let bytes = build_pdf(&["Alpha page", "Beta page", "Gamma page"]);
     let limits = DocumentLimits {
         max_units: 2,
         ..LIMITS
     };
     let token = CancelToken::default();
 
-    let first = extract_pdf(&bytes, window(1, None), &limits, &token).expect("first");
-    let last = extract_pdf(&bytes, window(3, Some(10)), &limits, &token).expect("last");
-    let past = extract_pdf(&bytes, window(5, None), &limits, &token).expect("past");
+    let first = extract_pdf(&bytes, build_window_request(1, None), &limits, &token).expect("first");
+    let last =
+        extract_pdf(&bytes, build_window_request(3, Some(10)), &limits, &token).expect("last");
+    let past = extract_pdf(&bytes, build_window_request(5, None), &limits, &token).expect("past");
 
     assert_eq!(
         (
@@ -54,19 +57,20 @@ fn pdf_text_stays_within_the_character_limit_at_a_page_boundary() {
     let pages = (0..12)
         .map(|page| format!("Page text {page}"))
         .collect::<Vec<_>>();
-    let bytes = pdf(&pages.iter().map(String::as_str).collect::<Vec<_>>());
+    let bytes = build_pdf(&pages.iter().map(String::as_str).collect::<Vec<_>>());
     let token = CancelToken::default();
     let limits = DocumentLimits {
         max_chars: 100,
         ..LIMITS
     };
 
-    let bounded = extract_pdf(&bytes, window(1, None), &limits, &token).expect("bounded");
+    let bounded =
+        extract_pdf(&bytes, build_window_request(1, None), &limits, &token).expect("bounded");
     let tiny = DocumentLimits {
         max_chars: 10,
         ..LIMITS
     };
-    let cut = extract_pdf(&bytes, window(1, None), &tiny, &token).expect("cut");
+    let cut = extract_pdf(&bytes, build_window_request(1, None), &tiny, &token).expect("cut");
 
     assert!(bounded.text.chars().count() <= 100);
     assert_eq!(bounded.text.matches("<!-- Page").count(), 2);
@@ -79,17 +83,22 @@ fn pdf_text_stays_within_the_character_limit_at_a_page_boundary() {
 fn pdf_failures_report_damaged_encrypted_and_cancelled() {
     let damaged = extract_pdf(
         b"%PDF-1.4\nbroken",
-        window(1, None),
+        build_window_request(1, None),
         &LIMITS,
         &CancelToken::default(),
     );
     let locked = extract_pdf(
-        &encrypted_pdf(),
-        window(1, None),
+        &build_encrypted_pdf(),
+        build_window_request(1, None),
         &LIMITS,
         &CancelToken::default(),
     );
-    let stopped = extract_pdf(&pdf(&["One"]), window(1, None), &LIMITS, &cancelled());
+    let stopped = extract_pdf(
+        &build_pdf(&["One"]),
+        build_window_request(1, None),
+        &LIMITS,
+        &create_cancelled_token(),
+    );
 
     assert_eq!(
         damaged,

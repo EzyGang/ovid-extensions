@@ -33,4 +33,4 @@ class DocumentsPlugin:
             CsvFormatHandler(),
         )
         for handler in handlers:
-            registrar.content_format(handler)
+            registrar.register_content_format(handler)

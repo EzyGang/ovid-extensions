@@ -39,11 +39,11 @@ pub(crate) fn read_csv(
         .from_reader(text.as_bytes());
     let mut record = csv::StringRecord::new();
     loop {
-        cancel.checkpoint()?;
+        cancel.check_cancelled()?;
         let more = reader.read_record(&mut record).map_err(|_| {
             DocumentError::Damaged(format!(
                 "The CSV text is malformed at row {}",
-                rows.seen() + 1
+                rows.count_seen_rows() + 1
             ))
         })?;
         if !more {
@@ -68,9 +68,9 @@ pub(crate) fn read_spreadsheet(
     limits: &DocumentLimits,
     cancel: &CancelToken,
 ) -> Result<Table, DocumentError> {
-    let format = workbook_format(bytes, limits.max_decompressed_bytes)?;
+    let format = detect_workbook_format(bytes, limits.max_decompressed_bytes)?;
     let mut workbook = open_workbook(bytes, format)?;
-    cancel.checkpoint()?;
+    cancel.check_cancelled()?;
     let sheets = workbook.sheet_names();
     let name = match sheet {
         Some(name) => sheets.iter().find(|candidate| *candidate == name),
@@ -86,12 +86,12 @@ pub(crate) fn read_spreadsheet(
         .map_err(|_| DocumentError::Damaged(format!("The sheet {name} is not readable")))?;
     let mut rows = RowCollector::new(&request, limits);
     for row in range.rows() {
-        cancel.checkpoint()?;
+        cancel.check_cancelled()?;
         rows.push(row.iter());
     }
 
     let table = Table {
-        format: format.name(),
+        format: format.get_name(),
         sheets,
         sheet: Some(name),
         ..Table::default()
@@ -110,7 +110,7 @@ struct RowCollector {
 }
 
 /// Detects the workbook format from the content, and checks the ZIP container of XLSX and ODS.
-fn workbook_format(
+fn detect_workbook_format(
     bytes: &[u8],
     max_decompressed_bytes: u64,
 ) -> Result<DocumentFormat, DocumentError> {
@@ -145,7 +145,7 @@ fn open_workbook(
     bytes: &[u8],
     format: DocumentFormat,
 ) -> Result<Sheets<Cursor<&[u8]>>, DocumentError> {
-    let name = format.name().to_ascii_uppercase();
+    let name = format.get_name().to_ascii_uppercase();
     let failure = |encrypted: bool| {
         if encrypted {
             DocumentError::Encrypted(format!("The {name} workbook is encrypted"))
@@ -183,7 +183,7 @@ impl RowCollector {
     }
 
     /// Returns the number of rows so far, with the header row.
-    fn seen(&self) -> usize {
+    fn count_seen_rows(&self) -> usize {
         self.data_rows + usize::from(self.header.is_some())
     }
 
@@ -240,13 +240,13 @@ impl RowCollector {
         head.extend(
             self.header
                 .as_ref()
-                .map(|header| markdown::table_head(header, width)),
+                .map(|header| markdown::render_table_head(header, width)),
         );
         let head = (!head.is_empty()).then(|| head.join("\n"));
         let rows = self
             .rows
             .iter()
-            .map(|row| markdown::table_row(row, width))
+            .map(|row| markdown::render_table_row(row, width))
             .collect::<Vec<_>>();
         let mut window = request.fit(
             head.as_deref(),

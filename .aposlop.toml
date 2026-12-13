@@ -2,7 +2,7 @@
 min_lines = 5
 min_nodes = 30
 # Match the production-code policy of ovid-native; keep tests, generated and vendored code out.
-exclude = ["tests/", "tests_*.rs", "test_fixtures.rs", "vendor/", "node_modules/", "target/", "dist/", "build/", "site/"]
+exclude = ["tests/", "vendor/", "node_modules/", "target/", "dist/", "build/", "site/"]
 use_cache = true
 
 [duplicates_detection]

@@ -22,16 +22,16 @@ def test_the_documents_plugin_is_discovered_through_its_entry_point() -> None:
 
 
 def test_enabling_the_plugin_registers_the_five_format_handlers() -> None:
-    async def formats(enabled: bool) -> list[str]:
+    async def collect_format_ids(enabled: bool) -> list[str]:
         config = OvidConfig(plugins={'documents': PluginConfig(enabled=enabled)})
         async with PluginHost.activate(config, discover_plugins()) as host:
             return [handler.id for handler in host.content_formats]
 
-    assert asyncio.run(formats(True)) == [
+    assert asyncio.run(collect_format_ids(True)) == [
         'documents.pdf',
         'documents.docx',
         'documents.doc',
         'documents.spreadsheet',
         'documents.csv',
     ]
-    assert asyncio.run(formats(False)) == []
+    assert asyncio.run(collect_format_ids(False)) == []

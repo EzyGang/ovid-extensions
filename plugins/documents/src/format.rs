@@ -30,7 +30,7 @@ impl DocumentFormat {
         None
     }
 
-    pub(crate) fn name(self) -> &'static str {
+    pub(crate) fn get_name(self) -> &'static str {
         match self {
             Self::Pdf => "pdf",
             Self::Docx => "docx",
@@ -55,8 +55,8 @@ fn sniff_zip(head: &[u8]) -> Option<DocumentFormat> {
         let Some(fields) = head.get(header..header + 30) else {
             break;
         };
-        let name_end = header + 30 + usize::from(u16_at(fields, 26));
-        let data = name_end + usize::from(u16_at(fields, 28));
+        let name_end = header + 30 + usize::from(read_u16_at(fields, 26));
+        let data = name_end + usize::from(read_u16_at(fields, 28));
         let Some(name) = head.get(header + 30..name_end) else {
             break;
         };
@@ -82,8 +82,8 @@ fn sniff_zip(head: &[u8]) -> Option<DocumentFormat> {
 /// `Book` is XLS. Only the entries in the first directory sector of `head` count, so a stream of
 /// an embedded object never selects a format.
 fn sniff_compound_file(head: &[u8]) -> Option<DocumentFormat> {
-    let sector_size = 1_usize << u16_at(head, 30).min(16);
-    let first_directory = u32_at(head, 48) as usize;
+    let sector_size = 1_usize << read_u16_at(head, 30).min(16);
+    let first_directory = read_u32_at(head, 48) as usize;
     let start = first_directory
         .saturating_add(1)
         .saturating_mul(sector_size);
@@ -91,7 +91,7 @@ fn sniff_compound_file(head: &[u8]) -> Option<DocumentFormat> {
     let entries = sector.as_chunks::<128>().0;
 
     let mut format = None;
-    let mut pending = vec![u32_at(entries.first()?, 76)];
+    let mut pending = vec![read_u32_at(entries.first()?, 76)];
     let mut visits = 0_usize;
     while let Some(id) = pending.pop() {
         let Some(entry) = entries.get(id as usize) else {
@@ -101,11 +101,11 @@ fn sniff_compound_file(head: &[u8]) -> Option<DocumentFormat> {
         if visits > entries.len() {
             break;
         }
-        pending.extend([u32_at(entry, 68), u32_at(entry, 72)]);
+        pending.extend([read_u32_at(entry, 68), read_u32_at(entry, 72)]);
         if entry[66] != 2 {
             continue;
         }
-        let length = usize::from(u16_at(entry, 64)).min(64);
+        let length = usize::from(read_u16_at(entry, 64)).min(64);
         let name = entry[..length]
             .as_chunks::<2>()
             .0
@@ -131,14 +131,14 @@ fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
         .position(|window| window == needle)
 }
 
-fn u16_at(bytes: &[u8], offset: usize) -> u16 {
+fn read_u16_at(bytes: &[u8], offset: usize) -> u16 {
     bytes
         .get(offset..offset + 2)
         .and_then(|pair| pair.try_into().ok())
         .map_or(0, u16::from_le_bytes)
 }
 
-fn u32_at(bytes: &[u8], offset: usize) -> u32 {
+fn read_u32_at(bytes: &[u8], offset: usize) -> u32 {
     bytes
         .get(offset..offset + 4)
         .and_then(|quad| quad.try_into().ok())

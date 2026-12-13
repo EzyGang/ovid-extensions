@@ -23,7 +23,7 @@ pub(crate) fn decode_text<'a>(
 
     let mut detector = EncodingDetector::new(Iso2022JpDetection::Deny);
     for chunk in bytes.chunks(DECODE_CHUNK) {
-        cancel.checkpoint()?;
+        cancel.check_cancelled()?;
         detector.feed(chunk, false);
     }
     detector.feed(&[], true);
@@ -45,7 +45,7 @@ fn decode(
     let mut text = String::new();
     let mut offset = 0_usize;
     loop {
-        cancel.checkpoint()?;
+        cancel.check_cancelled()?;
         let end = offset.saturating_add(DECODE_CHUNK).min(bytes.len());
         let last = end == bytes.len();
         let chunk = &bytes[offset..end];

@@ -1,5 +1,5 @@
 /// Renders one Markdown table row with `width` cells. Missing cells are empty.
-pub(crate) fn table_row(cells: &[String], width: usize) -> String {
+pub(crate) fn render_table_row(cells: &[String], width: usize) -> String {
     let cells = (0..width)
         .map(|index| {
             cells
@@ -12,8 +12,12 @@ pub(crate) fn table_row(cells: &[String], width: usize) -> String {
 }
 
 /// Renders the header row and the delimiter row of a Markdown table.
-pub(crate) fn table_head(header: &[String], width: usize) -> String {
-    format!("{}\n|{}", table_row(header, width), " --- |".repeat(width))
+pub(crate) fn render_table_head(header: &[String], width: usize) -> String {
+    format!(
+        "{}\n|{}",
+        render_table_row(header, width),
+        " --- |".repeat(width)
+    )
 }
 
 fn escape_cell(cell: &str) -> String {

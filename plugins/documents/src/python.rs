@@ -5,7 +5,6 @@ use pyo3::pybacked::PyBackedBytes;
 
 use crate::{
     CancelToken, DocumentError, DocumentFormat, DocumentLimits, Table, Window, WindowRequest,
-    read_csv, read_spreadsheet,
 };
 
 create_exception!(
@@ -94,7 +93,7 @@ impl NativeDocumentRequest {
 
 #[pyfunction]
 fn sniff_format(head: &[u8]) -> Option<&'static str> {
-    DocumentFormat::sniff(head).map(DocumentFormat::name)
+    DocumentFormat::sniff(head).map(DocumentFormat::get_name)
 }
 
 /// Declares a PyO3 function with the same name that renders a window of pages or sections with
@@ -116,28 +115,28 @@ window_function!(extract_pdf, crate::extract_pdf);
 window_function!(extract_docx, crate::extract_docx);
 window_function!(extract_doc, crate::extract_doc);
 
-#[pyfunction(name = "read_spreadsheet")]
+#[pyfunction]
 #[pyo3(signature = (request, sheet, cancel))]
-fn py_read_spreadsheet(
+fn read_spreadsheet(
     py: Python<'_>,
     request: PyRef<'_, NativeDocumentRequest>,
     sheet: Option<String>,
     cancel: PyRef<'_, NativeCancelToken>,
 ) -> PyResult<NativeDocumentTable> {
     request.run(py, &cancel, |bytes, window, limits, token| {
-        read_spreadsheet(bytes, sheet.as_deref(), window, limits, token)
+        crate::read_spreadsheet(bytes, sheet.as_deref(), window, limits, token)
     })
 }
 
-#[pyfunction(name = "read_csv")]
-fn py_read_csv(
+#[pyfunction]
+fn read_csv(
     py: Python<'_>,
     request: PyRef<'_, NativeDocumentRequest>,
     delimiter: u8,
     cancel: PyRef<'_, NativeCancelToken>,
 ) -> PyResult<NativeDocumentTable> {
     request.run(py, &cancel, |bytes, window, limits, token| {
-        read_csv(bytes, delimiter, window, limits, token)
+        crate::read_csv(bytes, delimiter, window, limits, token)
     })
 }
 
@@ -150,8 +149,8 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(extract_pdf, module)?)?;
     module.add_function(wrap_pyfunction!(extract_docx, module)?)?;
     module.add_function(wrap_pyfunction!(extract_doc, module)?)?;
-    module.add_function(wrap_pyfunction!(py_read_spreadsheet, module)?)?;
-    module.add_function(wrap_pyfunction!(py_read_csv, module)?)?;
+    module.add_function(wrap_pyfunction!(read_spreadsheet, module)?)?;
+    module.add_function(wrap_pyfunction!(read_csv, module)?)?;
     module.add(
         "NativeDocumentError",
         module.py().get_type::<NativeDocumentError>(),
@@ -173,7 +172,7 @@ impl NativeDocumentRequest {
         py.detach(move || operation(bytes, window, &limits, &token))
             .map(U::from)
             .map_err(|error| {
-                NativeDocumentError::new_err((error.kind(), error.message().to_owned()))
+                NativeDocumentError::new_err((error.get_kind(), error.message().to_owned()))
             })
     }
 }
