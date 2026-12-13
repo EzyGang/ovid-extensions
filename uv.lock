@@ -1543,7 +1543,7 @@ wheels = [
 
 [[package]]
 name = "ovid-ext-documents"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "plugins/documents" }
 dependencies = [
     { name = "ovid-core" },
@@ -1554,7 +1554,7 @@ requires-dist = [{ name = "ovid-core", specifier = ">=0.2.0,<0.3.0" }]
 
 [[package]]
 name = "ovid-extensions"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "extensions" }
 
 [package.optional-dependencies]
