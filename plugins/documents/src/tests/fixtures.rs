@@ -12,27 +12,27 @@ pub(crate) const LIMITS: DocumentLimits = DocumentLimits {
     max_decompressed_bytes: 64 * 1024 * 1024,
 };
 
-pub(crate) fn window(offset: usize, limit: Option<usize>) -> WindowRequest {
+pub(crate) fn build_window_request(offset: usize, limit: Option<usize>) -> WindowRequest {
     WindowRequest { offset, limit }
 }
 
-pub(crate) fn cancelled() -> CancelToken {
+pub(crate) fn create_cancelled_token() -> CancelToken {
     let token = CancelToken::default();
     token.cancel();
     token
 }
 
 /// Builds a PDF with one Helvetica text line on each page.
-pub(crate) fn pdf(pages: &[&str]) -> Vec<u8> {
-    build_pdf(pages, false)
+pub(crate) fn build_pdf(pages: &[&str]) -> Vec<u8> {
+    encode_pdf(pages, false)
 }
 
 /// Builds a one-page PDF with a standard security handler that needs a user password.
-pub(crate) fn encrypted_pdf() -> Vec<u8> {
-    build_pdf(&["Secret"], true)
+pub(crate) fn build_encrypted_pdf() -> Vec<u8> {
+    encode_pdf(&["Secret"], true)
 }
 
-fn build_pdf(pages: &[&str], encrypted: bool) -> Vec<u8> {
+fn encode_pdf(pages: &[&str], encrypted: bool) -> Vec<u8> {
     let kids = (0..pages.len())
         .map(|index| format!("{} 0 R", 4 + index * 2))
         .collect::<Vec<_>>()
@@ -84,7 +84,7 @@ fn build_pdf(pages: &[&str], encrypted: bool) -> Vec<u8> {
 }
 
 /// Builds a ZIP container. The `mimetype` entry is stored, and the other entries are deflated.
-pub(crate) fn archive(entries: &[(&str, &[u8])]) -> Vec<u8> {
+pub(crate) fn build_archive(entries: &[(&str, &[u8])]) -> Vec<u8> {
     let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
     for (name, contents) in entries {
         let method = if *name == "mimetype" {
@@ -102,7 +102,7 @@ pub(crate) fn archive(entries: &[(&str, &[u8])]) -> Vec<u8> {
 /// Builds a DOCX document with the given `w:body` content, two heading styles and two lists.
 ///
 /// `Heading1` and `Heading2` are headings. List 1 is bulleted and list 2 is numbered.
-pub(crate) fn docx(body: &str) -> Vec<u8> {
+pub(crate) fn build_docx(body: &str) -> Vec<u8> {
     let document = format!("<w:document xmlns:w=\"{WORD}\"><w:body>{body}</w:body></w:document>");
     let styles = format!(
         "<w:styles xmlns:w=\"{WORD}\"><w:style w:type=\"paragraph\" w:styleId=\"Heading1\"><w:name \
@@ -118,7 +118,7 @@ pub(crate) fn docx(body: &str) -> Vec<u8> {
          </w:abstractNum><w:num w:numId=\"1\"><w:abstractNumId w:val=\"0\"/></w:num><w:num \
          w:numId=\"2\"><w:abstractNumId w:val=\"1\"/></w:num></w:numbering>"
     );
-    archive(&[
+    build_archive(&[
         ("[Content_Types].xml", CONTENT_TYPES.as_bytes()),
         ("word/document.xml", document.as_bytes()),
         ("word/styles.xml", styles.as_bytes()),
@@ -126,7 +126,7 @@ pub(crate) fn docx(body: &str) -> Vec<u8> {
     ])
 }
 
-pub(crate) fn paragraph(style: Option<&str>, text: &str) -> String {
+pub(crate) fn build_paragraph(style: Option<&str>, text: &str) -> String {
     let properties = style.map_or(String::new(), |style| {
         format!("<w:pPr><w:pStyle w:val=\"{style}\"/></w:pPr>")
     });
@@ -134,7 +134,7 @@ pub(crate) fn paragraph(style: Option<&str>, text: &str) -> String {
 }
 
 /// Builds a paragraph of list `list`, 1 bulleted or 2 numbered, at the first level.
-pub(crate) fn list_item(list: u8, text: &str) -> String {
+pub(crate) fn build_list_item(list: u8, text: &str) -> String {
     format!(
         "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"{list}\"/></w:numPr></w:pPr>\
          <w:r><w:t>{text}</w:t></w:r></w:p>"
@@ -145,7 +145,7 @@ pub(crate) fn list_item(list: u8, text: &str) -> String {
 ///
 /// Each paragraph has a style: 0 is "Normal" and 1 is "heading 1". `encrypted` sets the
 /// encryption flag of the File Information Block.
-pub(crate) fn doc(paragraphs: &[(u16, &str)], encrypted: bool) -> Vec<u8> {
+pub(crate) fn build_doc(paragraphs: &[(u16, &str)], encrypted: bool) -> Vec<u8> {
     let mut text = Vec::new();
     let mut starts = Vec::new();
     for (_, paragraph) in paragraphs {
@@ -183,7 +183,7 @@ pub(crate) fn doc(paragraphs: &[(u16, &str)], encrypted: bool) -> Vec<u8> {
     let papx_at = table.len();
     table.extend(words(&[fc(0), fc(text.len()), (fkp_at / 512) as u32]));
     let styles_at = table.len();
-    table.extend(doc_styles());
+    table.extend(build_doc_styles());
 
     // The File Information Block: identifier, version, flags, text length and table positions.
     let mut word = vec![0_u8; fkp_at + 512];
@@ -217,7 +217,7 @@ pub(crate) fn doc(paragraphs: &[(u16, &str)], encrypted: bool) -> Vec<u8> {
 }
 
 /// The style sheet of a DOC document: "Normal" and "heading 1".
-fn doc_styles() -> Vec<u8> {
+fn build_doc_styles() -> Vec<u8> {
     let mut styles = [&18_u16.to_le_bytes()[..], &[2, 0, 10, 0], &[0; 14]].concat();
     for (identifier, name) in [(0_u16, "Normal"), (1, "heading 1")] {
         let mut style = [&identifier.to_le_bytes()[..], &[0; 8]].concat();
@@ -231,7 +231,7 @@ fn doc_styles() -> Vec<u8> {
 }
 
 /// Builds an XLSX workbook with one sheet of inline string cells.
-pub(crate) fn xlsx(sheet: &str, rows: &[&[&str]]) -> Vec<u8> {
+pub(crate) fn build_xlsx(sheet: &str, rows: &[&[&str]]) -> Vec<u8> {
     let rows = rows
         .iter()
         .enumerate()
@@ -253,7 +253,7 @@ pub(crate) fn xlsx(sheet: &str, rows: &[&[&str]]) -> Vec<u8> {
     );
     let worksheet =
         format!("<worksheet xmlns=\"{MAIN}\"><sheetData>{rows}</sheetData></worksheet>");
-    archive(&[
+    build_archive(&[
         ("[Content_Types].xml", CONTENT_TYPES.as_bytes()),
         ("_rels/.rels", ROOT_RELATIONSHIPS.as_bytes()),
         ("xl/workbook.xml", workbook.as_bytes()),
@@ -266,7 +266,7 @@ pub(crate) fn xlsx(sheet: &str, rows: &[&[&str]]) -> Vec<u8> {
 }
 
 /// Builds an ODS workbook with one sheet of string cells.
-pub(crate) fn ods(sheet: &str, rows: &[&[&str]]) -> Vec<u8> {
+pub(crate) fn build_ods(sheet: &str, rows: &[&[&str]]) -> Vec<u8> {
     let rows = rows
         .iter()
         .map(|cells| {
@@ -288,7 +288,7 @@ pub(crate) fn ods(sheet: &str, rows: &[&[&str]]) -> Vec<u8> {
          table:name=\"{sheet}\">{rows}</table:table></office:spreadsheet></office:body>\
          </office:document-content>"
     );
-    archive(&[
+    build_archive(&[
         (
             "mimetype",
             b"application/vnd.oasis.opendocument.spreadsheet",
@@ -299,7 +299,7 @@ pub(crate) fn ods(sheet: &str, rows: &[&[&str]]) -> Vec<u8> {
 }
 
 /// Builds a BIFF8 XLS workbook with one sheet of label cells in a version 3 compound file.
-pub(crate) fn xls(sheet: &str, rows: &[&[&str]]) -> Vec<u8> {
+pub(crate) fn build_xls(sheet: &str, rows: &[&[&str]]) -> Vec<u8> {
     let record = |kind: u16, data: &[u8]| {
         let length = u16::try_from(data.len()).expect("record length");
         [&kind.to_le_bytes()[..], &length.to_le_bytes(), data].concat()
@@ -340,11 +340,11 @@ pub(crate) fn xls(sheet: &str, rows: &[&[&str]]) -> Vec<u8> {
     stream.extend(record(0x000A, &[]));
     stream.resize(4096, 0);
 
-    compound_file(&stream)
+    build_compound_file(&stream)
 }
 
 /// Builds a compound file with one `Workbook` stream of exactly 4096 bytes.
-fn compound_file(stream: &[u8]) -> Vec<u8> {
+fn build_compound_file(stream: &[u8]) -> Vec<u8> {
     let words = |values: &[u32]| {
         values
             .iter()
@@ -365,17 +365,17 @@ fn compound_file(stream: &[u8]) -> Vec<u8> {
     fat.push(END);
     fat.resize(128, FREE);
     let directory = [
-        directory_entry("Root Entry", 5, 1, END, 0),
-        directory_entry("Workbook", 2, FREE, 2, 4096),
-        directory_entry("", 0, FREE, FREE, 0),
-        directory_entry("", 0, FREE, FREE, 0),
+        build_directory_entry("Root Entry", 5, 1, END, 0),
+        build_directory_entry("Workbook", 2, FREE, 2, 4096),
+        build_directory_entry("", 0, FREE, FREE, 0),
+        build_directory_entry("", 0, FREE, FREE, 0),
     ]
     .concat();
 
     [header, words(&fat), directory, stream.to_vec()].concat()
 }
 
-fn directory_entry(name: &str, kind: u8, child: u32, start: u32, size: u32) -> Vec<u8> {
+fn build_directory_entry(name: &str, kind: u8, child: u32, start: u32, size: u32) -> Vec<u8> {
     let mut entry = name
         .encode_utf16()
         .flat_map(u16::to_le_bytes)

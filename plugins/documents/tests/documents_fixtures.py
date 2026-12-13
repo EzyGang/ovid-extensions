@@ -26,7 +26,7 @@ FREE_SECTOR = 0xFFFFFFFF
 DOC_TEXT_AT = 1024
 
 
-def pdf(pages: list[str], *, encrypted: bool = False) -> bytes:
+def build_pdf(pages: list[str], *, encrypted: bool = False) -> bytes:
     """Build a PDF with one Helvetica text line on each page.
 
     An encrypted PDF has a standard security handler that needs a user password.
@@ -61,7 +61,7 @@ def pdf(pages: list[str], *, encrypted: bool = False) -> bytes:
     return bytes(output)
 
 
-def archive(entries: dict[str, str | bytes]) -> bytes:
+def build_archive(entries: dict[str, str | bytes]) -> bytes:
     """Build a ZIP container. The `mimetype` entry is stored, and the other entries are deflated."""
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, 'w') as container:
@@ -71,17 +71,19 @@ def archive(entries: dict[str, str | bytes]) -> bytes:
     return buffer.getvalue()
 
 
-def paragraph(text: str, style: str | None = None) -> str:
+def build_paragraph(text: str, style: str | None = None) -> str:
     properties = '' if style is None else f'<w:pPr><w:pStyle w:val="{style}"/></w:pPr>'
     return f'<w:p>{properties}<w:r><w:t>{text}</w:t></w:r></w:p>'
 
 
-def table(rows: list[list[str]]) -> str:
-    cells = ''.join('<w:tr>' + ''.join(f'<w:tc>{paragraph(value)}</w:tc>' for value in row) + '</w:tr>' for row in rows)
+def build_table(rows: list[list[str]]) -> str:
+    cells = ''.join(
+        '<w:tr>' + ''.join(f'<w:tc>{build_paragraph(value)}</w:tc>' for value in row) + '</w:tr>' for row in rows
+    )
     return f'<w:tbl>{cells}</w:tbl>'
 
 
-def list_item(text: str, *, numbered: bool = False) -> str:
+def build_list_item(text: str, *, numbered: bool = False) -> str:
     """Build a paragraph of the bulleted list 1, or of the numbered list 2."""
     return (
         f'<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="{2 if numbered else 1}"/></w:numPr></w:pPr>'
@@ -89,7 +91,7 @@ def list_item(text: str, *, numbered: bool = False) -> str:
     )
 
 
-def docx(body: str) -> bytes:
+def build_docx(body: str) -> bytes:
     """Build a DOCX document with the heading styles `Heading1` and `Heading2` and two lists."""
     document = f'<w:document xmlns:w="{WORD_NAMESPACE}"><w:body>{body}</w:body></w:document>'
     styles = ''.join(
@@ -103,7 +105,7 @@ def docx(body: str) -> bytes:
         for index, (kind, text) in enumerate((('bullet', '*'), ('decimal', '%1.')))
     )
     lists = ''.join(f'<w:num w:numId="{index + 1}"><w:abstractNumId w:val="{index}"/></w:num>' for index in (0, 1))
-    return archive(
+    return build_archive(
         {
             '[Content_Types].xml': CONTENT_TYPES,
             'word/document.xml': document,
@@ -113,7 +115,7 @@ def docx(body: str) -> bytes:
     )
 
 
-def doc(paragraphs: list[tuple[int, str]], *, encrypted: bool = False) -> bytes:
+def build_doc(paragraphs: list[tuple[int, str]], *, encrypted: bool = False) -> bytes:
     """Build a Word 97 DOC document with compressed text in one piece.
 
     Each paragraph has a style: 0 is "Normal" and 1 is "heading 1".
@@ -155,10 +157,10 @@ def doc(paragraphs: list[tuple[int, str]], *, encrypted: bool = False) -> bytes:
         struct.pack_into('<II', word, 154 + index * 8, at, length)
     word[DOC_TEXT_AT : DOC_TEXT_AT + len(text)] = text
     word[fkp_at:] = page
-    return _compound_file({'WordDocument': bytes(word), '1Table': table})
+    return _build_compound_file({'WordDocument': bytes(word), '1Table': table})
 
 
-def xlsx(sheet: str, rows: list[list[str]]) -> bytes:
+def build_xlsx(sheet: str, rows: list[list[str]]) -> bytes:
     cells = ''.join(
         f'<row r="{row_number}">'
         + ''.join(
@@ -168,7 +170,7 @@ def xlsx(sheet: str, rows: list[list[str]]) -> bytes:
         + '</row>'
         for row_number, row in enumerate(rows, start=1)
     )
-    return archive(
+    return build_archive(
         {
             '[Content_Types].xml': CONTENT_TYPES,
             '_rels/.rels': (
@@ -190,7 +192,7 @@ def xlsx(sheet: str, rows: list[list[str]]) -> bytes:
     )
 
 
-def ods(sheet: str, rows: list[list[str]]) -> bytes:
+def build_ods(sheet: str, rows: list[list[str]]) -> bytes:
     cells = ''.join(
         '<table:table-row>'
         + ''.join(
@@ -204,31 +206,31 @@ def ods(sheet: str, rows: list[list[str]]) -> bytes:
         f'<table:table table:name="{sheet}">{cells}</table:table></office:spreadsheet></office:body>'
         '</office:document-content>'
     )
-    return archive({'mimetype': ODS_MIME_TYPE, 'META-INF/manifest.xml': ODS_MANIFEST, 'content.xml': content})
+    return build_archive({'mimetype': ODS_MIME_TYPE, 'META-INF/manifest.xml': ODS_MANIFEST, 'content.xml': content})
 
 
-def xls(sheet: str, rows: list[list[str]]) -> bytes:
+def build_xls(sheet: str, rows: list[list[str]]) -> bytes:
     """Build a BIFF8 XLS workbook with one sheet of label cells in a version 3 compound file."""
 
     def record(kind: int, data: bytes) -> bytes:
         return struct.pack('<HH', kind, len(data)) + data
 
-    def bof(kind: int) -> bytes:
+    def build_bof(kind: int) -> bytes:
         return record(0x0809, struct.pack('<HH', 0x0600, kind) + bytes(12))
 
     name = struct.pack('<BB', len(sheet), 0) + sheet.encode('latin-1')
-    globals_length = len(bof(0x0005)) + 4 + 6 + len(name) + 4
-    stream = bof(0x0005) + record(0x0085, struct.pack('<IBB', globals_length, 0, 0) + name) + record(0x000A, b'')
-    stream += bof(0x0010)
+    globals_length = len(build_bof(0x0005)) + 4 + 6 + len(name) + 4
+    stream = build_bof(0x0005) + record(0x0085, struct.pack('<IBB', globals_length, 0, 0) + name) + record(0x000A, b'')
+    stream += build_bof(0x0010)
     for row_number, row in enumerate(rows):
         for column, value in enumerate(row):
             text = value.encode('latin-1')
             stream += record(0x0204, struct.pack('<HHHHB', row_number, column, 0, len(text), 0) + text)
     stream += record(0x000A, b'')
-    return _compound_file({'Workbook': stream})
+    return _build_compound_file({'Workbook': stream})
 
 
-def _compound_file(streams: dict[str, bytes]) -> bytes:
+def _build_compound_file(streams: dict[str, bytes]) -> bytes:
     """Build a version 3 compound file with at most three streams at its root.
 
     Each stream fills whole 512-byte sectors and has at least 4096 bytes, so no stream is in the mini stream.
@@ -244,19 +246,19 @@ def _compound_file(streams: dict[str, bytes]) -> bytes:
         + struct.pack('<108I', *[FREE_SECTOR] * 108)
     )
     fat = [0xFFFFFFFD, END_OF_CHAIN]
-    directory = _directory_entry('Root Entry', kind=5, right=FREE_SECTOR, child=1, start=END_OF_CHAIN, size=0)
+    directory = _build_directory_entry('Root Entry', kind=5, right=FREE_SECTOR, child=1, start=END_OF_CHAIN, size=0)
     for index, (name, data) in enumerate(zip(names, padded, strict=True)):
         start = len(fat)
         fat += [*range(start + 1, start + len(data) // 512), END_OF_CHAIN]
         right = index + 2 if index + 1 < len(names) else FREE_SECTOR
-        directory += _directory_entry(name, kind=2, right=right, child=FREE_SECTOR, start=start, size=len(data))
+        directory += _build_directory_entry(name, kind=2, right=right, child=FREE_SECTOR, start=start, size=len(data))
     empty = bytes(66) + struct.pack('<BBIII', 0, 1, FREE_SECTOR, FREE_SECTOR, FREE_SECTOR) + bytes(48)
     directory += empty * (3 - len(names))
     fat += [FREE_SECTOR] * (128 - len(fat))
     return header + struct.pack('<128I', *fat) + directory + b''.join(padded)
 
 
-def _directory_entry(name: str, *, kind: int, right: int, child: int, start: int, size: int) -> bytes:
+def _build_directory_entry(name: str, *, kind: int, right: int, child: int, start: int, size: int) -> bytes:
     encoded = name.encode('utf-16-le')
     return (
         encoded.ljust(64, b'\0')

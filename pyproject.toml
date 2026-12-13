@@ -13,7 +13,7 @@ dev = [
     "coverage[toml]>=7.15.2",
     "maturin>=1.9.4,<2.0.0",
     # The documents tests read workspace files through the ovid-native file handler.
-    "ovid-native>=0.1.0,<0.2.0",
+    "ovid-native>=0.2.0,<0.3.0",
     "pytest>=9.1.1",
     "pytest-cov>=7.1.0",
     "ruff>=0.16.1",

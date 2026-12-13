@@ -51,7 +51,7 @@ extensions/                           Umbrella package `ovid-extensions`, metada
 plugins/<plugin>/
 ├── pyproject.toml                    Package `ovid-ext-<plugin>` and its dependencies
 ├── Cargo.toml                        Rust crate `ovid-ext-<plugin>`, only when the plugin has Rust code
-├── src/                              Rust implementation, PyO3 exports, and Rust unit tests
+├── src/                              Rust implementation and PyO3 exports, with Rust unit tests in `src/tests/`
 ├── python/ovid_ext_<plugin>/
 │   ├── __init__.py                   The `plugin` entry point object only
 │   ├── _native.pyi                   Type declarations for Rust exports
@@ -137,6 +137,19 @@ Each source distribution must contain all Rust source required for its build.
 - Do not create a module-level constant, adapter, helper, or alias with exactly one consumer. Inline it at the use site.
 - Add comments or docstrings only when a critical rule is not clear from names and types.
 
+## Naming rules
+
+Start each function and method name with a verb that tells what the function does.
+
+- Use verbs such as `get_`, `build_`, `create_`, `read_`, `parse_`, `render_`, `extract_`, `find_`, `check_`, and `run_`.
+- Start a boolean query with `is_`, `has_`, `can_`, or `should_`.
+- Rename a hook method `before_*`, `after_*`, or `on_*` to `handle_*`. An example is `handle_before_tool`.
+- This rule applies to the public API, private functions, and test helpers.
+- These names are exceptions:
+  - Python dunder methods, `@property` members, `new`, `from_*`, and `with_*` constructors, pytest fixtures, and `test_*` functions.
+  - Rust `new`, `with_*`, `from_*`, `as_*`, `to_*`, and `into_*` functions, simple field getters, PyO3 `#[new]`, and `#[test]` functions.
+  - Methods with a name that a third-party base class, protocol, or trait sets, such as `fmt`, `from`, or `default`.
+
 ## Rust rules
 
 Target stable Rust with edition 2024. `rustfmt` and Clippy control formatting and linting. The Cargo workspace forbids unsafe Rust.
@@ -148,7 +161,7 @@ Target stable Rust with edition 2024. `rustfmt` and Clippy control formatting an
 - Use `.to_owned()` to convert `&str` to `String`.
 - Use early returns for failure or absence. Use `match` when both variants have behavior.
 - Do not create a `const`, `static`, helper, type alias, or wrapper with exactly one consumer. Inline it at the use site.
-- Keep Rust test bodies out of production modules. Declare focused sibling test modules from the crate root.
+- Keep Rust test code out of production modules. The crate root declares only `#[cfg(test)] mod tests;`. Put the tests and test fixtures in `src/tests/`.
 
 Order imports in separate groups: `std`, external crates, `crate`, then local modules. Use one `use` declaration per crate.
 

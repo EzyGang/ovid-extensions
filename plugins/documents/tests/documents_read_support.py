@@ -54,12 +54,12 @@ class RemoteScheme:
     ) -> Resource:
         return self._resource
 
-    def prompt_doc(self) -> str | None:
+    def get_prompt_doc(self) -> str | None:
         return None
 
 
 @asynccontextmanager
-async def documents_read(
+async def open_documents_read(
     root: Path, *, schemes: tuple[SchemeHandler, ...] = (), limits: ResourceLimits = ResourceLimits()
 ) -> AsyncGenerator[CoreRead]:
     """Enable the installed `documents` plugin and read workspace files with the `ovid_native.files` handler."""

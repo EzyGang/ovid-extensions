@@ -1,4 +1,7 @@
-use crate::test_fixtures::{LIMITS, archive, cancelled, ods, window, xls, xlsx};
+use super::fixtures::{
+    LIMITS, build_archive, build_ods, build_window_request, build_xls, build_xlsx,
+    create_cancelled_token,
+};
 use crate::{
     CancelToken, DocumentError, DocumentLimits, Table, Window, read_csv, read_spreadsheet,
 };
@@ -10,7 +13,7 @@ const STOCK: &[&[&str]] = &[
     &["fig", "7", "dry"],
 ];
 
-fn strings(values: &[&str]) -> Vec<String> {
+fn to_strings(values: &[&str]) -> Vec<String> {
     values.iter().map(|value| (*value).to_owned()).collect()
 }
 
@@ -18,7 +21,7 @@ fn read(bytes: &[u8], sheet: Option<&str>, offset: usize, limits: &DocumentLimit
     read_spreadsheet(
         bytes,
         sheet,
-        window(offset, None),
+        build_window_request(offset, None),
         limits,
         &CancelToken::default(),
     )
@@ -36,9 +39,9 @@ fn workbooks_return_the_header_and_a_row_window() {
                  of 3 columns. -->\n| name | qty |\n| --- | --- |";
 
     for (format, bytes) in [
-        ("xlsx", xlsx("Stock", STOCK)),
-        ("ods", ods("Stock", STOCK)),
-        ("xls", xls("Stock", STOCK)),
+        ("xlsx", build_xlsx("Stock", STOCK)),
+        ("ods", build_ods("Stock", STOCK)),
+        ("xls", build_xls("Stock", STOCK)),
     ] {
         let first = read(&bytes, None, 1, &limits);
         let named = read(&bytes, Some("Stock"), 3, &limits);
@@ -54,7 +57,7 @@ fn workbooks_return_the_header_and_a_row_window() {
                     truncated: true,
                 },
                 format,
-                sheets: strings(&["Stock"]),
+                sheets: to_strings(&["Stock"]),
                 sheet: Some("Stock".to_owned()),
                 encoding: None,
                 total_columns: 3,
@@ -73,7 +76,7 @@ fn workbooks_return_the_header_and_a_row_window() {
 
 #[test]
 fn workbook_failures_report_their_kind() {
-    let mut damaged = xlsx("Sheet", &[&["a"]]);
+    let mut damaged = build_xlsx("Sheet", &[&["a"]]);
     let entry = damaged
         .windows(4)
         .rposition(|window| window == b"PK\x03\x04")
@@ -83,7 +86,7 @@ fn workbook_failures_report_their_kind() {
         read_spreadsheet(
             bytes,
             sheet,
-            window(1, None),
+            build_window_request(1, None),
             &LIMITS,
             &CancelToken::default(),
         )
@@ -91,7 +94,7 @@ fn workbook_failures_report_their_kind() {
     };
 
     assert_eq!(
-        failure(&xlsx("Stock", STOCK), Some("Other")),
+        failure(&build_xlsx("Stock", STOCK), Some("Other")),
         DocumentError::NotFound("The workbook has no sheet named Other".to_owned())
     );
     assert_eq!(
@@ -99,7 +102,7 @@ fn workbook_failures_report_their_kind() {
         DocumentError::Unsupported("The file is not an XLSX, XLS or ODS workbook".to_owned())
     );
     assert_eq!(
-        failure(&archive(&[("notes.txt", b"text")]), None),
+        failure(&build_archive(&[("notes.txt", b"text")]), None),
         DocumentError::Unsupported("The file is not an XLSX, XLS or ODS workbook".to_owned())
     );
     assert_eq!(
@@ -112,11 +115,11 @@ fn workbook_failures_report_their_kind() {
     );
     assert_eq!(
         read_spreadsheet(
-            &xlsx("Stock", STOCK),
+            &build_xlsx("Stock", STOCK),
             None,
-            window(1, None),
+            build_window_request(1, None),
             &LIMITS,
-            &cancelled()
+            &create_cancelled_token()
         ),
         Err(DocumentError::Cancelled)
     );
@@ -128,7 +131,7 @@ fn csv_texts_decode_their_encoding_and_delimiter() {
     let latin = read_csv(
         b"dish,price\ncaf\xe9 cr\xe8me,4\nbr\xfbl\xe9e,6\n",
         b',',
-        window(1, None),
+        build_window_request(1, None),
         &LIMITS,
         &token,
     )
@@ -141,8 +144,22 @@ fn csv_texts_decode_their_encoding_and_delimiter() {
             .collect::<Vec<_>>(),
     ]
     .concat();
-    let tabbed = read_csv(&utf16, b'\t', window(1, None), &LIMITS, &token).expect("tsv");
-    let ragged = read_csv(b"a\nx,y|z\n", b',', window(1, None), &LIMITS, &token).expect("ragged");
+    let tabbed = read_csv(
+        &utf16,
+        b'\t',
+        build_window_request(1, None),
+        &LIMITS,
+        &token,
+    )
+    .expect("tsv");
+    let ragged = read_csv(
+        b"a\nx,y|z\n",
+        b',',
+        build_window_request(1, None),
+        &LIMITS,
+        &token,
+    )
+    .expect("ragged");
 
     assert_eq!(
         (latin.format, latin.encoding, latin.window.total),
@@ -168,12 +185,26 @@ fn table_text_stays_within_the_character_limit() {
         ..LIMITS
     };
 
-    let bounded = read_csv(csv.as_bytes(), b',', window(1, None), &limits, &token).expect("rows");
+    let bounded = read_csv(
+        csv.as_bytes(),
+        b',',
+        build_window_request(1, None),
+        &limits,
+        &token,
+    )
+    .expect("rows");
     let tiny = DocumentLimits {
         max_chars: 5,
         ..LIMITS
     };
-    let header = read_csv(csv.as_bytes(), b',', window(1, None), &tiny, &token).expect("header");
+    let header = read_csv(
+        csv.as_bytes(),
+        b',',
+        build_window_request(1, None),
+        &tiny,
+        &token,
+    )
+    .expect("header");
 
     assert!(bounded.window.text.chars().count() <= 80);
     assert_eq!(
@@ -195,7 +226,13 @@ fn table_text_stays_within_the_character_limit() {
         }
     );
     assert_eq!(
-        read_csv(b"a\n1\n", b',', window(1, None), &LIMITS, &cancelled()),
+        read_csv(
+            b"a\n1\n",
+            b',',
+            build_window_request(1, None),
+            &LIMITS,
+            &create_cancelled_token()
+        ),
         Err(DocumentError::Cancelled)
     );
 }

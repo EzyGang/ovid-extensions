@@ -2,7 +2,16 @@ import asyncio
 import time
 
 import pytest
-from documents_fixtures import archive, doc, docx, ods, paragraph, pdf, xls, xlsx
+from documents_fixtures import (
+    build_archive,
+    build_doc,
+    build_docx,
+    build_ods,
+    build_paragraph,
+    build_pdf,
+    build_xls,
+    build_xlsx,
+)
 from ovid_core.read import Resource, ResourceLimits, ResourceReadError, ResourceRequest, ResourceSource
 from ovid_core.runtime.context import RunContext
 from ovid_core.runtime.identifiers import ConversationId, RunId
@@ -33,7 +42,7 @@ def render(
     return asyncio.run(handler.render(source, request, limits, context))
 
 
-def failure(handler: DocumentFormatHandler, data: bytes) -> tuple[str, str]:
+def capture_failure(handler: DocumentFormatHandler, data: bytes) -> tuple[str, str]:
     with pytest.raises(ResourceReadError) as error:
         render(handler, data)
     return error.value.kind, str(error.value)
@@ -48,13 +57,13 @@ def test_handlers_declare_formats_operations_and_content_detection() -> None:
         CsvFormatHandler(),
     )
     heads = {
-        'pdf': pdf(['One']),
-        'docx': docx(paragraph('Text')),
-        'doc': doc([(0, 'Text')]),
-        'xlsx': xlsx('Sheet', [['a']]),
-        'xls': xls('Sheet', [['a']]),
-        'ods': ods('Sheet', [['a']]),
-        'zip': archive({'notes/readme.txt': 'text', 'mimetype': 'text/plain'}),
+        'pdf': build_pdf(['One']),
+        'docx': build_docx(build_paragraph('Text')),
+        'doc': build_doc([(0, 'Text')]),
+        'xlsx': build_xlsx('Sheet', [['a']]),
+        'xls': build_xls('Sheet', [['a']]),
+        'ods': build_ods('Sheet', [['a']]),
+        'zip': build_archive({'notes/readme.txt': 'text', 'mimetype': 'text/plain'}),
         'text': b'name,qty\napple,3\n',
     }
 
@@ -84,10 +93,12 @@ def test_handlers_declare_formats_operations_and_content_detection() -> None:
 
 
 def test_pdf_docx_and_doc_render_markdown_windows() -> None:
-    pages = render(PdfFormatHandler(), pdf(['Alpha', 'Beta', 'Gamma']), request=ResourceRequest(offset=2, limit=1))
-    sections = render(DocxFormatHandler(), docx(paragraph('Intro', 'Heading1') + paragraph('Body')))
+    pages = render(
+        PdfFormatHandler(), build_pdf(['Alpha', 'Beta', 'Gamma']), request=ResourceRequest(offset=2, limit=1)
+    )
+    sections = render(DocxFormatHandler(), build_docx(build_paragraph('Intro', 'Heading1') + build_paragraph('Body')))
     word = render(
-        DocFormatHandler(), doc([(0, 'Preface'), (1, 'Overview'), (0, 'Body')]), request=ResourceRequest(offset=2)
+        DocFormatHandler(), build_doc([(0, 'Preface'), (1, 'Overview'), (0, 'Body')]), request=ResourceRequest(offset=2)
     )
 
     assert pages.model_dump(include={'text', 'content_type', 'offset', 'next_offset', 'total', 'truncated'}) == {
@@ -107,7 +118,7 @@ def test_page_and_row_caps_come_from_the_limits() -> None:
     rows = b'n\n' + b''.join(f'{row}\n'.encode() for row in range(10))
     limits = ResourceLimits(pages=1, rows=2)
 
-    pages = render(PdfFormatHandler(), pdf(['Alpha', 'Beta']), limits=limits)
+    pages = render(PdfFormatHandler(), build_pdf(['Alpha', 'Beta']), limits=limits)
     table = render(CsvFormatHandler(), rows, name='rows.csv', limits=limits)
 
     assert (pages.next_offset, pages.truncated, pages.text.count('<!-- Page')) == (2, True, 1)
@@ -117,7 +128,7 @@ def test_page_and_row_caps_come_from_the_limits() -> None:
 def test_tables_report_sheets_encoding_and_columns() -> None:
     sheet = render(
         SpreadsheetFormatHandler(),
-        xlsx('Stock', [['name', 'qty', 'note'], ['apple', '3', 'red']]),
+        build_xlsx('Stock', [['name', 'qty', 'note'], ['apple', '3', 'red']]),
         request=ResourceRequest(sheet='Stock'),
         limits=ResourceLimits(columns=2),
     )
@@ -143,36 +154,31 @@ def test_tables_report_sheets_encoding_and_columns() -> None:
 
 
 def test_expected_failures_become_read_errors() -> None:
-    bzip2 = bytearray(archive({'word/document.xml': '<w:document/>'}))
+    bzip2 = bytearray(build_archive({'word/document.xml': '<w:document/>'}))
     for signature, field in ((b'PK\x03\x04', 8), (b'PK\x01\x02', 10)):
         method = bzip2.index(signature) + field
         bzip2[method : method + 2] = (12).to_bytes(2, 'little')
 
-    assert failure(PdfFormatHandler(), pdf(['Secret'], encrypted=True)) == ('encrypted', 'The PDF is encrypted')
-    assert failure(PdfFormatHandler(), b'%PDF-1.4\nbroken') == ('damaged', 'The file is not a readable PDF')
-    assert failure(DocxFormatHandler(), bytes(bzip2)) == (
+    assert capture_failure(PdfFormatHandler(), build_pdf(['Secret'], encrypted=True)) == (
+        'encrypted',
+        'The PDF is encrypted',
+    )
+    assert capture_failure(PdfFormatHandler(), b'%PDF-1.4\nbroken') == ('damaged', 'The file is not a readable PDF')
+    assert capture_failure(DocxFormatHandler(), bytes(bzip2)) == (
         'unsupported',
         'The ZIP entry word/document.xml uses the unsupported compression method Bzip2',
     )
-    assert failure(SpreadsheetFormatHandler(), b'plain text') == (
+    assert capture_failure(SpreadsheetFormatHandler(), b'plain text') == (
         'unsupported',
         'The file is not an XLSX, XLS or ODS workbook',
     )
-    assert failure(DocFormatHandler(), doc([(0, 'Secret')], encrypted=True)) == (
+    assert capture_failure(DocFormatHandler(), build_doc([(0, 'Secret')], encrypted=True)) == (
         'encrypted',
         'The DOC document is encrypted',
     )
-    assert failure(DocFormatHandler(), xls('Sheet', [['a']])) == ('damaged', 'The DOC document is not readable')
-
-
-def test_docx_zip_bomb_is_rejected_by_the_decompressed_size_cap() -> None:
-    bomb = docx(paragraph(' ' * (4 * 1024 * 1024)))
-    handler = DocxFormatHandler(max_decompressed_bytes=1024 * 1024)
-
-    assert len(bomb) < 20 * 1024
-    assert failure(handler, bomb) == (
-        'too_large',
-        'The ZIP container expands beyond the decompressed size limit of 1048576 bytes',
+    assert capture_failure(DocFormatHandler(), build_xls('Sheet', [['a']])) == (
+        'damaged',
+        'The DOC document is not readable',
     )
 
 

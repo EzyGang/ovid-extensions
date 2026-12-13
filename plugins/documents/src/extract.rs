@@ -1,5 +1,5 @@
-use crate::pdf::pdf_pages;
-use crate::word::{doc_sections, docx_sections};
+use crate::pdf::extract_pdf_pages;
+use crate::word::{extract_doc_sections, extract_docx_sections};
 use crate::{CancelToken, DocumentError, DocumentLimits, Window, WindowRequest};
 
 /// Converts a window of the pages of a PDF to Markdown.
@@ -9,14 +9,14 @@ pub(crate) fn extract_pdf(
     limits: &DocumentLimits,
     cancel: &CancelToken,
 ) -> Result<Window, DocumentError> {
-    let (total, pages) = pdf_pages(
+    let (total, pages) = extract_pdf_pages(
         bytes,
         request.start(),
         request.take(limits.max_units),
         cancel,
     )?;
 
-    Ok(units_window(&request, "Page", pages, total, limits))
+    Ok(build_units_window(&request, "Page", pages, total, limits))
 }
 
 /// Converts a window of the sections of a DOCX document to Markdown.
@@ -28,9 +28,9 @@ pub(crate) fn extract_docx(
     limits: &DocumentLimits,
     cancel: &CancelToken,
 ) -> Result<Window, DocumentError> {
-    let sections = docx_sections(bytes, limits.max_decompressed_bytes, cancel)?;
+    let sections = extract_docx_sections(bytes, limits.max_decompressed_bytes, cancel)?;
 
-    Ok(sections_window(&request, sections, limits))
+    Ok(build_sections_window(&request, sections, limits))
 }
 
 /// Converts a window of the sections of a Word 97-2003 DOC document to Markdown.
@@ -42,12 +42,12 @@ pub(crate) fn extract_doc(
     limits: &DocumentLimits,
     cancel: &CancelToken,
 ) -> Result<Window, DocumentError> {
-    let sections = doc_sections(bytes, cancel)?;
+    let sections = extract_doc_sections(bytes, cancel)?;
 
-    Ok(sections_window(&request, sections, limits))
+    Ok(build_sections_window(&request, sections, limits))
 }
 
-fn sections_window(
+fn build_sections_window(
     request: &WindowRequest,
     sections: Vec<String>,
     limits: &DocumentLimits,
@@ -59,10 +59,10 @@ fn sections_window(
         .take(request.take(limits.max_units))
         .collect();
 
-    units_window(request, "Section", selected, total, limits)
+    build_units_window(request, "Section", selected, total, limits)
 }
 
-fn units_window(
+fn build_units_window(
     request: &WindowRequest,
     unit: &str,
     bodies: Vec<String>,

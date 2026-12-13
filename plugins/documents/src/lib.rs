@@ -7,15 +7,7 @@ mod pdf;
 mod python;
 mod table;
 #[cfg(test)]
-mod test_fixtures;
-#[cfg(test)]
-mod tests_extract;
-#[cfg(test)]
-mod tests_format;
-#[cfg(test)]
-mod tests_table;
-#[cfg(test)]
-mod tests_word;
+mod tests;
 mod window;
 mod word;
 
@@ -63,7 +55,7 @@ fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
 
 impl DocumentError {
     /// Returns the `ResourceReadError` kind of the failure, or `cancelled`.
-    pub(crate) fn kind(&self) -> &'static str {
+    pub(crate) fn get_kind(&self) -> &'static str {
         match self {
             Self::Unsupported(_) => "unsupported",
             Self::Damaged(_) => "damaged",
@@ -91,7 +83,7 @@ impl CancelToken {
         self.0.store(true, Ordering::Relaxed);
     }
 
-    pub(crate) fn checkpoint(&self) -> Result<(), DocumentError> {
+    pub(crate) fn check_cancelled(&self) -> Result<(), DocumentError> {
         if self.0.load(Ordering::Relaxed) {
             return Err(DocumentError::Cancelled);
         }

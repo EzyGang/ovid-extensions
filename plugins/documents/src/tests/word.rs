@@ -1,10 +1,11 @@
-use crate::test_fixtures::{
-    LIMITS, archive, cancelled, doc, docx, list_item, paragraph, window, xls,
+use super::fixtures::{
+    LIMITS, build_archive, build_doc, build_docx, build_list_item, build_paragraph,
+    build_window_request, build_xls, create_cancelled_token,
 };
 use crate::{CancelToken, DocumentError, DocumentLimits, Window, extract_doc, extract_docx};
 
 /// Sets the compression method of the ZIP entry `name` to Bzip2 in its local and central headers.
-fn with_bzip2_entry(mut bytes: Vec<u8>, name: &[u8]) -> Vec<u8> {
+fn set_bzip2_method(mut bytes: Vec<u8>, name: &[u8]) -> Vec<u8> {
     let names = bytes
         .windows(name.len())
         .enumerate()
@@ -25,24 +26,26 @@ fn docx_headings_paragraphs_lists_and_tables_keep_document_order() {
                  <w:t>Value</w:t></w:r></w:p></w:tc></w:tr><w:tr><w:tc><w:p><w:r><w:t>a|b</w:t>\
                  </w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>1</w:t></w:r></w:p></w:tc></w:tr></w:tbl>";
     let body = [
-        paragraph(None, "Preface &amp; scope&#33;"),
-        paragraph(Some("Heading1"), "Overview"),
-        paragraph(None, "First paragraph"),
-        list_item(1, "Apples"),
-        list_item(1, "Pears"),
-        list_item(2, "One"),
-        list_item(2, "Two"),
+        build_paragraph(None, "Preface &amp; scope&#33;"),
+        build_paragraph(Some("Heading1"), "Overview"),
+        build_paragraph(None, "First paragraph"),
+        build_list_item(1, "Apples"),
+        build_list_item(1, "Pears"),
+        build_list_item(2, "One"),
+        build_list_item(2, "Two"),
         table.to_owned(),
-        paragraph(Some("Heading2"), "Details"),
+        build_paragraph(Some("Heading2"), "Details"),
         "<w:p><w:r><w:t>Tab</w:t><w:tab/><w:t>bed</w:t></w:r></w:p>".to_owned(),
-        paragraph(Some("Normal"), ""),
+        build_paragraph(Some("Normal"), ""),
     ]
     .concat();
-    let bytes = docx(&body);
+    let bytes = build_docx(&body);
     let token = CancelToken::default();
 
-    let extraction = extract_docx(&bytes, window(1, None), &LIMITS, &token).expect("docx");
-    let second = extract_docx(&bytes, window(2, Some(1)), &LIMITS, &token).expect("second");
+    let extraction =
+        extract_docx(&bytes, build_window_request(1, None), &LIMITS, &token).expect("docx");
+    let second =
+        extract_docx(&bytes, build_window_request(2, Some(1)), &LIMITS, &token).expect("second");
 
     assert_eq!(
         extraction,
@@ -71,14 +74,22 @@ fn docx_headings_paragraphs_lists_and_tables_keep_document_order() {
 
 #[test]
 fn docx_pre_check_rejects_a_zip_bomb_and_unsupported_compression() {
-    let bomb = docx(&paragraph(None, &" ".repeat(4 * 1024 * 1024)));
+    let bomb = build_docx(&build_paragraph(None, &" ".repeat(4 * 1024 * 1024)));
     let limits = DocumentLimits {
         max_decompressed_bytes: 1024 * 1024,
         ..LIMITS
     };
-    let bzip2 = with_bzip2_entry(docx(&paragraph(None, "Text")), b"word/document.xml");
+    let bzip2 = set_bzip2_method(
+        build_docx(&build_paragraph(None, "Text")),
+        b"word/document.xml",
+    );
     let read = |bytes: &[u8], limits: &DocumentLimits| {
-        extract_docx(bytes, window(1, None), limits, &CancelToken::default())
+        extract_docx(
+            bytes,
+            build_window_request(1, None),
+            limits,
+            &CancelToken::default(),
+        )
     };
 
     assert!(bomb.len() < 64 * 1024);
@@ -100,8 +111,14 @@ fn docx_pre_check_rejects_a_zip_bomb_and_unsupported_compression() {
 
 #[test]
 fn docx_failures_report_damaged_and_cancelled() {
-    let read =
-        |bytes: &[u8]| extract_docx(bytes, window(1, None), &LIMITS, &CancelToken::default());
+    let read = |bytes: &[u8]| {
+        extract_docx(
+            bytes,
+            build_window_request(1, None),
+            &LIMITS,
+            &CancelToken::default(),
+        )
+    };
     let damaged = Err(DocumentError::Damaged(
         "The DOCX document is not readable".to_owned(),
     ));
@@ -112,20 +129,25 @@ fn docx_failures_report_damaged_and_cancelled() {
             "The file is not a valid ZIP container".to_owned()
         ))
     );
-    assert_eq!(read(&archive(&[("notes.txt", b"text")])), damaged);
+    assert_eq!(read(&build_archive(&[("notes.txt", b"text")])), damaged);
     assert_eq!(
-        read(&archive(&[("word/document.xml", b"<w:document")])),
+        read(&build_archive(&[("word/document.xml", b"<w:document")])),
         damaged
     );
     assert_eq!(
-        extract_docx(&docx(""), window(1, None), &LIMITS, &cancelled()),
+        extract_docx(
+            &build_docx(""),
+            build_window_request(1, None),
+            &LIMITS,
+            &create_cancelled_token()
+        ),
         Err(DocumentError::Cancelled)
     );
 }
 
 #[test]
 fn doc_headings_and_paragraphs_become_sections() {
-    let bytes = doc(
+    let bytes = build_doc(
         &[
             (0, "Preface text"),
             (1, "Overview"),
@@ -137,8 +159,8 @@ fn doc_headings_and_paragraphs_become_sections() {
     );
     let token = CancelToken::default();
 
-    let all = extract_doc(&bytes, window(1, None), &LIMITS, &token).expect("doc");
-    let last = extract_doc(&bytes, window(3, None), &LIMITS, &token).expect("last");
+    let all = extract_doc(&bytes, build_window_request(1, None), &LIMITS, &token).expect("doc");
+    let last = extract_doc(&bytes, build_window_request(3, None), &LIMITS, &token).expect("last");
 
     assert_eq!(
         all.text,
@@ -154,25 +176,32 @@ fn doc_headings_and_paragraphs_become_sections() {
 
 #[test]
 fn doc_failures_report_encrypted_damaged_and_cancelled() {
-    let read = |bytes: &[u8]| extract_doc(bytes, window(1, None), &LIMITS, &CancelToken::default());
+    let read = |bytes: &[u8]| {
+        extract_doc(
+            bytes,
+            build_window_request(1, None),
+            &LIMITS,
+            &CancelToken::default(),
+        )
+    };
     let damaged = Err(DocumentError::Damaged(
         "The DOC document is not readable".to_owned(),
     ));
 
     assert_eq!(
-        read(&doc(&[(0, "Secret")], true)),
+        read(&build_doc(&[(0, "Secret")], true)),
         Err(DocumentError::Encrypted(
             "The DOC document is encrypted".to_owned()
         ))
     );
-    assert_eq!(read(&xls("Sheet", &[&["a"]])), damaged);
+    assert_eq!(read(&build_xls("Sheet", &[&["a"]])), damaged);
     assert_eq!(read(b"not a compound file"), damaged);
     assert_eq!(
         extract_doc(
-            &doc(&[(0, "Text")], false),
-            window(1, None),
+            &build_doc(&[(0, "Text")], false),
+            build_window_request(1, None),
             &LIMITS,
-            &cancelled()
+            &create_cancelled_token()
         ),
         Err(DocumentError::Cancelled)
     );
