@@ -3,6 +3,13 @@
 This file records the changes of each release of the repository.
 All packages have the same version, and the packages use semantic versioning.
 
+## 0.2.0
+
+### Changed
+
+- `ovid-ext-documents` requires `ovid-core` 0.2. Version 0.1.0 works only with `ovid-core` 0.1.
+- The extra `documents` of the umbrella package `ovid-extensions` installs `ovid-ext-documents` 0.2.0.
+
 ## 0.1.0
 
 ### Added

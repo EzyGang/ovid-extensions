@@ -1,6 +1,6 @@
 [project]
 name = "ovid-extensions"
-version = "0.1.0"
+version = "0.2.0"
 description = "Install the Ovid plugins that EzyGang supports, one extra for each plugin"
 readme = "README.md"
 license = "MIT"
@@ -19,7 +19,7 @@ requires-python = ">=3.14"
 dependencies = []
 
 [project.optional-dependencies]
-documents = ["ovid-ext-documents==0.1.0"]
+documents = ["ovid-ext-documents==0.2.0"]
 
 [project.urls]
 Issues = "https://github.com/EzyGang/ovid-extensions/issues"
