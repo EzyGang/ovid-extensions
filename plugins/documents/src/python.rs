@@ -20,14 +20,14 @@ struct NativeCancelToken {
 }
 
 /// The bytes of one document, the window that one read selects, and the limits.
-#[pyclass(frozen, skip_from_py_object, name = "DocumentRequest")]
+#[pyclass(frozen, name = "DocumentRequest")]
 struct NativeDocumentRequest {
     data: PyBackedBytes,
     window: WindowRequest,
     limits: DocumentLimits,
 }
 
-#[pyclass(frozen, skip_from_py_object, get_all)]
+#[pyclass(frozen, get_all)]
 struct NativeDocumentWindow {
     text: String,
     offset: usize,
@@ -36,7 +36,7 @@ struct NativeDocumentWindow {
     truncated: bool,
 }
 
-#[pyclass(frozen, skip_from_py_object, get_all)]
+#[pyclass(frozen, get_all)]
 struct NativeDocumentTable {
     text: String,
     offset: usize,
