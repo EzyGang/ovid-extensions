@@ -4,12 +4,13 @@ members = ["plugins/*", "extensions"]
 
 [tool.uv.sources]
 ovid-ext-documents = { workspace = true }
+ovid-ext-lsp = { workspace = true }
 ovid-extensions = { workspace = true }
 
 [dependency-groups]
 dev = [
     # The umbrella extras install every plugin package of the workspace.
-    "ovid-extensions[documents]",
+    "ovid-extensions[documents,lsp]",
     "coverage[toml]>=7.18.0",
     "maturin>=1.16.0,<2.0.0",
     # The documents tests read workspace files through the ovid-native file handler.
@@ -44,7 +45,7 @@ extend-exclude = ["site-packages", "*.pyi"]
 target-version = 'py314'
 
 [tool.ruff.lint]
-extend-select = ["ANN", "PYI", "PGH003"]
+extend-select = ["ANN", "PYI", "PGH003", "TID251"]
 preview = true
 fixable = ["ALL"]
 unfixable = []
@@ -69,13 +70,21 @@ line-ending = 'auto'
 skip-magic-trailing-comma = false
 exclude = ['*.pyi']
 
+# A plugin never imports these packages at run time. The tests can use `ovid-native` for workspace files.
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"ovid_native".msg = "A plugin does not depend on ovid-native at run time."
+"pydantic_ai".msg = "A plugin does not import Pydantic AI."
+
+[tool.ruff.lint.per-file-ignores]
+"plugins/*/tests/**" = ["TID251"]
+
 [tool.ruff.lint.mccabe]
 max-complexity = 6
 
 [tool.ruff.lint.isort]
 split-on-trailing-comma = false
 lines-after-imports = 2
-known-first-party = ["ovid_ext_documents"]
+known-first-party = ["ovid_ext_documents", "ovid_ext_lsp"]
 
 [tool.ruff.lint.pyupgrade]
 # Preserve types, even if a file imports `from __future__ import annotations`.
@@ -92,7 +101,7 @@ python_files = ["test*.py"]
 
 [tool.coverage.run]
 branch = true
-source_pkgs = ["ovid_ext_documents"]
+source_pkgs = ["ovid_ext_documents", "ovid_ext_lsp"]
 
 [tool.coverage.report]
 show_missing = true
@@ -114,4 +123,4 @@ strict-literal-narrowing = true
 
 [tool.ty.environment]
 # The plugin source folders are first-party code, also when the workspace members are not installed.
-root = [".", "./plugins/documents/python"]
+root = [".", "./plugins/documents/python", "./plugins/lsp/python"]

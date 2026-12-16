@@ -3,6 +3,17 @@
 This file records the changes of each release of the repository.
 All packages have the same version, and the packages use semantic versioning.
 
+## Unreleased
+
+### Added
+
+- The package `ovid-ext-lsp` with the `lsp` plugin. Its entry point is `lsp = "ovid_ext_lsp:plugin"` in the `ovid_core.plugins.v1` group.
+- The capability `lsp.diagnostics`. Its agent hook gets the diagnostics of each edited file from a language server and adds the new findings to the edit result. A late verdict goes to the run as a new message. All agents of one workspace root share the state of the files.
+- A server registry with `ty`, `pyright`, `typescript-language-server`, and `rust-analyzer`, with supported version ranges and install commands.
+- The `trusted_roots` setting. Servers that run project code and project-local binaries are used only in a trusted root.
+- The extra `lsp` of the umbrella package `ovid-extensions`, which installs `ovid-ext-lsp`.
+- A Ruff check that stops a plugin from importing `ovid_native` or `pydantic_ai`.
+
 ## 0.2.0
 
 ### Changed

@@ -6,6 +6,7 @@ It contains no code. Each extra installs one plugin package with the same versio
 | Extra | Package | Plugin ID |
 | --- | --- | --- |
 | `documents` | `ovid-ext-documents` | `documents` |
+| `lsp` | `ovid-ext-lsp` | `lsp` |
 
 ```bash
 uv add "ovid-extensions[documents]"

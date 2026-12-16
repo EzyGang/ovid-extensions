@@ -1,0 +1,57 @@
+{
+  "servers": [
+    {
+      "id": "ty",
+      "extensions": {".py": "python", ".pyi": "python"},
+      "root_markers": ["ty.toml", "pyproject.toml", "setup.py", "setup.cfg"],
+      "command": "ty",
+      "args": ["server"],
+      "version_command": ["ty", "--version"],
+      "version_range": ">=1.4.0,<2.0.0",
+      "install_hint": "uv tool install ty@1.4.0",
+      "runs_project_code": false
+    },
+    {
+      "id": "pyright",
+      "extensions": {".py": "python", ".pyi": "python"},
+      "root_markers": ["pyrightconfig.json", "pyproject.toml", "setup.py", "setup.cfg"],
+      "command": "pyright-langserver",
+      "args": ["--stdio"],
+      "version_command": ["pyright", "--version"],
+      "version_range": ">=1.1.414,<2.0.0",
+      "install_hint": "npm install --global pyright@1.1.414",
+      "runs_project_code": false
+    },
+    {
+      "id": "typescript-language-server",
+      "extensions": {
+        ".ts": "typescript",
+        ".mts": "typescript",
+        ".cts": "typescript",
+        ".tsx": "typescriptreact",
+        ".js": "javascript",
+        ".mjs": "javascript",
+        ".cjs": "javascript",
+        ".jsx": "javascriptreact"
+      },
+      "root_markers": ["tsconfig.json", "jsconfig.json", "package.json"],
+      "command": "typescript-language-server",
+      "args": ["--stdio"],
+      "version_command": ["typescript-language-server", "--version"],
+      "version_range": ">=6.0.0,<7.0.0",
+      "install_hint": "npm install --global typescript-language-server@6.1.0 typescript",
+      "runs_project_code": true
+    },
+    {
+      "id": "rust-analyzer",
+      "extensions": {".rs": "rust"},
+      "root_markers": ["Cargo.lock", "rust-project.json"],
+      "command": "rust-analyzer",
+      "args": [],
+      "version_command": ["rust-analyzer", "--version"],
+      "version_range": ">=1.97.0,<2.0.0",
+      "install_hint": "rustup component add rust-analyzer",
+      "runs_project_code": true
+    }
+  ]
+}
