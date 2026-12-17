@@ -109,18 +109,39 @@ def test_a_workspace_without_a_root_gets_no_hook(tmp_path: Path) -> None:
 def test_the_registry_ranks_the_servers_of_each_file_extension() -> None:
     registry = ServerRegistry.from_package()
 
-    assert [
-        [server.id for server in registry.find_servers(Path(name))]
-        for name in ('app.py', 'types.pyi', 'app.tsx', 'index.mjs', 'main.rs', 'notes.txt')
-    ] == [
+    names = (
+        'app.py',
+        'types.pyi',
+        'app.tsx',
+        'main.rs',
+        'main.go',
+        'lib.hpp',
+        'App.kt',
+        'run.sh',
+        'main.tf',
+        'notes.txt',
+    )
+    assert [[server.id for server in registry.find_servers(Path(name))] for name in names] == [
         ['ty', 'pyright'],
         ['ty', 'pyright'],
-        ['typescript-language-server'],
         ['typescript-language-server'],
         ['rust-analyzer'],
+        ['gopls'],
+        ['clangd'],
+        ['kotlin-lsp'],
+        ['bash-language-server'],
+        ['terraform-ls'],
         [],
     ]
     assert [server.id for server in registry.servers if server.runs_project_code] == [
         'typescript-language-server',
         'rust-analyzer',
+        'gopls',
+        'jdtls',
+        'csharp-ls',
+        'kotlin-lsp',
+        'ruby-lsp',
+        'zls',
+        'sourcekit-lsp',
+        'elixir-ls',
     ]

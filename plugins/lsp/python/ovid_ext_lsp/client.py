@@ -83,7 +83,6 @@ class LanguageClient:
                 await self._notify('textDocument/didClose', {'textDocument': {'uri': uri}})
 
     async def stop(self) -> None:
-        # A server that does not answer `shutdown` in time is killed, so plugin shutdown stays bounded.
         with contextlib.suppress(OSError, TimeoutError, LspError):
             async with asyncio.timeout(2):
                 await self._request('shutdown', None)
@@ -124,11 +123,9 @@ class LanguageClient:
         try:
             while True:
                 await self._dispatch(await self._read_message())
-        # Malformed data ends the reader at once, so the waiters fail now and not at their timeout.
         except (EOFError, ValueError, LookupError, TypeError, AttributeError, OSError) as error:
             failure = LspError(f'The language server stopped: {error!r}')
 
-        # A waiter can already be done when its answer came just before the end of the output.
         waiters = [*self._requests.values(), *(future for _, future in self._published.values())]
         for future in [waiter for waiter in waiters if not waiter.done()]:
             future.set_exception(failure)
@@ -147,7 +144,6 @@ class LanguageClient:
         method = message.get('method')
         if method is None:
             future = self._requests.get(message['id'])
-            # A response can arrive after its request timed out, or while the waiting task is being cancelled.
             if future is not None and not future.done():
                 error = message.get('error')
                 if error is None:
@@ -161,7 +157,6 @@ class LanguageClient:
 
     def _handle_published(self, params: dict[str, Any]) -> None:
         waiter = self._published.get(params['uri'])
-        # A server that sends no version gets the next diagnostics of the document after the change.
         if waiter is not None and params.get('version', waiter[0]) >= waiter[0]:
             del self._published[params['uri']]
             waiter[1].set_result(params['diagnostics'])
@@ -207,7 +202,6 @@ class LanguageClient:
 
 @contextlib.contextmanager
 def _read_server_data() -> Generator[None]:
-    # Data of another shape is a server failure, so the manager restarts the server or uses the next one.
     try:
         yield
     except (LookupError, TypeError, AttributeError, ValueError) as error:

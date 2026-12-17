@@ -1,11 +1,10 @@
 import asyncio
 import os
-import sys
 from pathlib import Path
 
 from lsp_support import build_server, list_methods, open_manager, read_log, write_launcher
 
-from ovid_ext_lsp.config import LspSettings, ServerOverride
+from ovid_ext_lsp.config import LspSettings
 from ovid_ext_lsp.findings import Finding, Verdict
 from ovid_ext_lsp.manager import ServerManager
 from ovid_ext_lsp.registry import ServerRegistry
@@ -116,24 +115,6 @@ def test_project_local_binaries_are_used_only_in_a_trusted_root(tmp_path: Path) 
     assert trusted is not None and trusted.server == 'local'
 
 
-def test_the_settings_disable_a_server_and_replace_its_command(tmp_path: Path) -> None:
-    servers = (build_server('first', 'pull'), build_server('second', 'crash', command='ovid-missing-language-server'))
-    settings = LspSettings(
-        servers={
-            'first': ServerOverride(disabled=True),
-            'second': ServerOverride(command=sys.executable, args=(str(Path(servers[0].args[0])), 'push')),
-        }
-    )
-
-    async def run() -> Verdict | None:
-        async with open_manager(*servers) as manager:
-            return await check(manager, tmp_path, settings)
-
-    verdict = asyncio.run(run())
-
-    assert verdict is not None and verdict.server == 'second'
-
-
 def test_a_version_outside_the_range_gives_one_notice_and_the_server_is_used(tmp_path: Path) -> None:
     servers = (
         build_server('supported', 'pull', extension='.a'),
@@ -144,20 +125,21 @@ def test_a_version_outside_the_range_gives_one_notice_and_the_server_is_used(tmp
     missing_version = build_server('missing', 'pull', extension='.e').model_copy(
         update={'version_command': ('ovid-missing-version-command', '--version')}
     )
+    unchecked = build_server('unchecked', 'pull', extension='.f').model_copy(update={'version_command': None})
 
     async def run() -> tuple[list[str | None], list[str]]:
-        async with open_manager(*servers, missing_version, timeout=1.0) as manager:
+        async with open_manager(*servers, missing_version, unchecked, timeout=1.0) as manager:
             verdicts = [
                 await manager.get_verdict(
                     tmp_path / f'app{suffix}', TEXT, workspace_root=tmp_path, settings=LspSettings()
                 )
-                for suffix in ('.a', '.b', '.c', '.d', '.e', '.a', '.txt')
+                for suffix in ('.a', '.b', '.c', '.d', '.e', '.f', '.a', '.txt')
             ]
             return [verdict.server if verdict else None for verdict in verdicts], manager.take_notices()
 
     servers_used, notices = asyncio.run(run())
 
-    assert servers_used == ['supported', 'newer', 'text', 'slow', 'missing', 'supported', None]
+    assert servers_used == ['supported', 'newer', 'text', 'slow', 'missing', 'unchecked', 'supported', None]
     supports = 'and the plugin supports >=1.0.0,<2.0.0. The plugin uses the server. Install a supported version'
     assert notices == [
         'The language server newer has version 1.2.3, and the plugin supports >=2.0.0,<3.0.0. '

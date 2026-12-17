@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from ovid_ext_lsp.client import LanguageClient, LspError
-from ovid_ext_lsp.config import LspSettings, ServerOverride
+from ovid_ext_lsp.config import LspSettings
 from ovid_ext_lsp.findings import Finding, Verdict
 from ovid_ext_lsp.registry import ServerDefinition, ServerRegistry, find_executable, read_version
 
@@ -24,13 +24,13 @@ class ServerManager:
         self._locks: defaultdict[ServerKey, asyncio.Lock] = defaultdict(asyncio.Lock)
         self._idle: dict[ServerKey, asyncio.Task[None]] = {}
         self._failures: Counter[ServerKey] = Counter()
-        self._missing: set[str] = set()
+        self._noticed: set[str] = set()
         self._checked: set[str] = set()
         self._notices: list[str] = []
         self._closed = False
 
-    def is_supported(self, path: Path) -> bool:
-        return bool(self._registry.find_servers(path))
+    def is_supported(self, path: Path, settings: LspSettings) -> bool:
+        return bool(self._find_servers(path, settings))
 
     def take_notices(self) -> list[str]:
         notices, self._notices = self._notices, []
@@ -44,14 +44,13 @@ class ServerManager:
         workspace_root: Path,
         settings: LspSettings,
     ) -> Verdict | None:
-        for server in self._registry.find_servers(path):
-            override = settings.servers.get(server.id, ServerOverride())
+        for server in self._find_servers(path, settings):
             root = server.find_root(path, workspace_root)
             trusted = settings.is_trusted(root)
-            if override.disabled or (server.runs_project_code and not trusted):
+            if server.runs_project_code and not trusted:
                 continue
 
-            command = await self._find_command(server, override, roots=(root, workspace_root) if trusted else ())
+            command = await self._find_command(server, roots=(root, workspace_root) if trusted else ())
             if command is None:
                 continue
 
@@ -63,7 +62,6 @@ class ServerManager:
 
     async def close_document(self, path: Path) -> None:
         for client in list(self._clients.values()):
-            # A failed server is replaced at its next use, so a failed close changes nothing.
             with contextlib.suppress(OSError, LspError):
                 await client.close_document(path)
 
@@ -73,31 +71,38 @@ class ServerManager:
             async with lock:
                 await self._discard(key)
 
-    async def _find_command(
-        self,
-        server: ServerDefinition,
-        override: ServerOverride,
-        *,
-        roots: Sequence[Path],
-    ) -> list[str] | None:
-        executable = find_executable(override.command or server.command, roots=roots)
+    def _find_servers(self, path: Path, settings: LspSettings) -> tuple[ServerDefinition, ...]:
+        registry, incomplete = self._registry.merge_overrides(settings.servers)
+        for server_id in incomplete:
+            self._add_notice(
+                f'The language server {server_id} in the settings is not built in and needs command and extensions.'
+            )
+        return registry.find_servers(path)
+
+    async def _find_command(self, server: ServerDefinition, *, roots: Sequence[Path]) -> list[str] | None:
+        executable = find_executable(server.command, roots=roots)
         if executable is None:
-            if server.id not in self._missing:
-                self._missing.add(server.id)
-                self._add_notice(f'The language server {server.id} is not installed. Install it: {server.install_hint}')
+            hint = f' Install it: {server.install_hint}' if server.install_hint else ''
+            self._add_notice(f'The language server {server.id} is not installed.{hint}')
             return None
 
         if server.id not in self._checked:
             self._checked.add(server.id)
             await self._check_version(server, executable, roots=roots)
 
-        return [executable, *(server.args if override.args is None else override.args)]
+        return [executable, *server.args]
 
     async def _check_version(self, server: ServerDefinition, executable: str, *, roots: Sequence[Path]) -> None:
+        if server.version_command is None or server.version_range is None:
+            return
+
         name, *args = server.version_command
-        program = executable if name == server.command else find_executable(name, roots=roots) or name
+        program = executable if name == Path(executable).stem else find_executable(name, roots=roots) or name
         version = await read_version([program, *args], timeout=self._timeout)
-        if version is not None and server.is_supported_version(version):
+        lower, upper = (
+            tuple(int(part) for part in clause.lstrip('>=<').split('.')) for clause in server.version_range.split(',')
+        )
+        if version is not None and lower <= version < upper:
             return
 
         found = 'an unknown version' if version is None else f'version {".".join(map(str, version))}'
@@ -117,7 +122,6 @@ class ServerManager:
         idle: int,
     ) -> tuple[Finding, ...] | None:
         key = (server.id, root)
-        # The first failure gets one restart. The second failure marks the server broken for this root.
         while self._failures[key] < 2:
             try:
                 client = await self._get_client(key, command)
@@ -162,5 +166,9 @@ class ServerManager:
             await client.stop()
 
     def _add_notice(self, text: str) -> None:
+        if text in self._noticed:
+            return
+
+        self._noticed.add(text)
         logger.warning(text)
         self._notices.append(text)

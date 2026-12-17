@@ -2,13 +2,15 @@ import asyncio
 import os
 import re
 import shutil
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from importlib.resources import files
 from pathlib import Path
 from typing import Self
 
 from ovid_core.models import BaseModel
 from pydantic import Field
+
+from ovid_ext_lsp.config import ServerOverride
 
 
 class ServerDefinition(BaseModel):
@@ -17,16 +19,10 @@ class ServerDefinition(BaseModel):
     root_markers: tuple[str, ...]
     command: str = Field(min_length=1)
     args: tuple[str, ...]
-    version_command: tuple[str, ...] = Field(min_length=1)
-    version_range: str = Field(pattern=r'^>=\d+(\.\d+)*,<\d+(\.\d+)*$')
+    version_command: tuple[str, ...] | None = Field(default=None, min_length=1)
+    version_range: str | None = Field(default=None, pattern=r'^>=\d+(\.\d+)*,<\d+(\.\d+)*$')
     install_hint: str
     runs_project_code: bool
-
-    def is_supported_version(self, version: tuple[int, ...]) -> bool:
-        lower, upper = (
-            tuple(int(part) for part in clause.lstrip('>=<').split('.')) for clause in self.version_range.split(',')
-        )
-        return lower <= version < upper
 
     def find_root(self, path: Path, workspace_root: Path) -> Path:
         roots = (
@@ -46,6 +42,35 @@ class ServerRegistry(BaseModel):
 
     def find_servers(self, path: Path) -> tuple[ServerDefinition, ...]:
         return tuple(server for server in self.servers if path.suffix in server.extensions)
+
+    def merge_overrides(self, overrides: Mapping[str, ServerOverride]) -> tuple[Self, list[str]]:
+        built_in = {server.id for server in self.servers}
+        added: list[ServerDefinition] = []
+        incomplete: list[str] = []
+        for server_id, override in overrides.items():
+            if server_id in built_in or override.disabled:
+                continue
+            if override.command and override.extensions:
+                added.append(
+                    ServerDefinition(
+                        id=server_id,
+                        extensions=override.extensions,
+                        root_markers=override.root_markers or (),
+                        command=override.command,
+                        args=override.args or (),
+                        install_hint=override.install_hint or '',
+                        runs_project_code=override.runs_project_code is not False,
+                    )
+                )
+            else:
+                incomplete.append(server_id)
+
+        changed = (
+            server.model_copy(update=override.model_dump(exclude_none=True, exclude={'disabled'}))
+            for server in self.servers
+            if not (override := overrides.get(server.id, ServerOverride())).disabled
+        )
+        return self.model_copy(update={'servers': (*added, *changed)}), incomplete
 
 
 def find_executable(command: str, *, roots: Iterable[Path]) -> str | None:

@@ -13,7 +13,6 @@ from ovid_ext_lsp.manager import ServerManager
 
 
 class WorkspaceRoot(Protocol):
-    # The plugin reads only the root of the `ovid_native.workspace` service, so it does not import `ovid-native`.
     @property
     def root(self) -> Path | None: ...
 
@@ -44,7 +43,6 @@ class LspCapability[Deps](ServiceCapability[Deps, WorkspaceRoot]):
         hook = DiagnosticsHook[Deps](
             manager=self.manager, settings=self.settings, root=file_root, state=self.states[file_root]
         )
-        # The hook must see the edit tools of every capability, and this capability has no tools of its own.
         return CapabilityContributions(agent_hooks=(hook,))
 
 

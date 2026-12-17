@@ -21,7 +21,6 @@ def test_malformed_server_data_leaves_the_edit_result_unchanged_and_fails_the_se
     async def run() -> list[ToolResult | None]:
         async with open_hook(tmp_path, server) as hook:
             context = build_context()
-            # The time limit is below the request timeout, so the failure must come from the malformed data.
             return [
                 await asyncio.wait_for(edit(hook, tmp_path, 'app.py', '# ERROR:E1:new\n', context=context), timeout=5)
                 for _ in range(2)

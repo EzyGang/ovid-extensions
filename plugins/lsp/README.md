@@ -78,7 +78,7 @@ A workspace without a root gets no hook.
 
 | Setting | Default | Rule |
 | --- | --- | --- |
-| `servers` | `{}` | An override for each server ID, with `command`, `args`, and `disabled`. |
+| `servers` | `{}` | An entry for each server ID that changes a built-in server or adds a new server. See [Add or change a server](#add-or-change-a-server). |
 | `trusted_roots` | `()` | The folders in which servers can run project code and project-local binaries. |
 | `grace_ms` | `500` | The time that an edit result waits for the diagnostics. |
 | `max_diagnostics_per_file` | `20` | The maximum number of findings for one file. A last line gives the count of the other findings. |
@@ -87,7 +87,7 @@ A workspace without a root gets no hook.
 
 ## Servers
 
-The package contains one registry of servers.
+The package contains one registry of built-in servers.
 For each file extension, the plugin tries the servers in this order:
 
 | Server ID | Files | Command | Runs project code | Supported versions | Install |
@@ -96,14 +96,66 @@ For each file extension, the plugin tries the servers in this order:
 | `pyright` | `.py`, `.pyi` | `pyright-langserver --stdio` | No | `>=1.1.414,<2.0.0` | `npm install --global pyright@1.1.414` |
 | `typescript-language-server` | `.ts`, `.mts`, `.cts`, `.tsx`, `.js`, `.mjs`, `.cjs`, `.jsx` | `typescript-language-server --stdio` | Yes | `>=6.0.0,<7.0.0` | `npm install --global typescript-language-server@6.1.0 typescript` |
 | `rust-analyzer` | `.rs` | `rust-analyzer` | Yes | `>=1.97.0,<2.0.0` | `rustup component add rust-analyzer` |
+| `gopls` | `.go` | `gopls serve` | Yes | not checked | `go install golang.org/x/tools/gopls@latest` |
+| `clangd` | `.c`, `.h`, `.cc`, `.cpp`, `.cxx`, `.hh`, `.hpp`, `.hxx`, `.m`, `.mm` | `clangd --background-index` | No | not checked | `brew install llvm` |
+| `jdtls` | `.java` | `jdtls` | Yes | not checked | `brew install jdtls` |
+| `csharp-ls` | `.cs` | `csharp-ls` | Yes | not checked | `dotnet tool install --global csharp-ls` |
+| `kotlin-lsp` | `.kt`, `.kts` | `kotlin-lsp --stdio` | Yes | not checked | `brew install JetBrains/utils/kotlin-lsp` |
+| `ruby-lsp` | `.rb`, `.rake`, `.gemspec` | `ruby-lsp` | Yes | not checked | `gem install ruby-lsp` |
+| `intelephense` | `.php` | `intelephense --stdio` | No | not checked | `npm install --global intelephense` |
+| `lua-language-server` | `.lua` | `lua-language-server` | No | not checked | `brew install lua-language-server` |
+| `bash-language-server` | `.sh`, `.bash` | `bash-language-server start` | No | not checked | `npm install --global bash-language-server` |
+| `yaml-language-server` | `.yaml`, `.yml` | `yaml-language-server --stdio` | No | not checked | `npm install --global yaml-language-server` |
+| `zls` | `.zig` | `zls` | Yes | not checked | `brew install zls` |
+| `sourcekit-lsp` | `.swift` | `sourcekit-lsp` | Yes | not checked | Install the Swift toolchain from https://swift.org/install |
+| `elixir-ls` | `.ex`, `.exs` | `elixir-ls` | Yes | not checked | `brew install elixir-ls` |
+| `terraform-ls` | `.tf`, `.tfvars` | `terraform-ls serve` | No | not checked | `brew install hashicorp/tap/terraform-ls` |
 
 When a server is not installed, the plugin gives one notice with the install command.
 Then the next server of the file gets the file.
 When the version of a server is not in the supported range, the plugin gives one notice and uses the server.
+The plugin does not check the version of a server with `not checked` in the table.
 
 The plugin starts one process for each server and root.
 The root is the nearest folder above the file, in the workspace, that contains a root marker of the server.
 When no folder contains a marker, the root is the workspace root.
+
+### Add or change a server
+
+An entry in the `servers` setting changes a built-in server or adds a new server.
+The key of the entry is the server ID.
+
+For a built-in server ID, each field that the entry sets replaces the value of the built-in server.
+The fields are `command`, `args`, `extensions`, `root_markers`, `runs_project_code`, and `install_hint`.
+`disabled = true` removes the server.
+
+For a new server ID, the entry must set `command` and `extensions`.
+`extensions` maps each file extension to the language ID of the LSP specification.
+The other fields have these defaults:
+
+- `args`: no arguments.
+- `root_markers`: no markers.
+- `install_hint`: an empty text.
+- `runs_project_code`: `true`. Thus, a new server starts only in a root in `trusted_roots`.
+
+The plugin does not check the version of a new server.
+When a new entry does not set `command` or `extensions`, the plugin skips it and gives one notice.
+
+For each file extension, the plugin tries the new servers first, in the order of the settings.
+Then it tries the built-in servers in the order of the table.
+
+This example adds a server for `.nix` files and changes the root markers of `gopls`:
+
+```toml
+[plugins.entries.lsp.config.servers.nil]
+command = "nil"
+extensions = { ".nix" = "nix" }
+root_markers = ["flake.nix"]
+runs_project_code = false
+
+[plugins.entries.lsp.config.servers.gopls]
+root_markers = ["go.mod"]
+```
 
 ## Trust
 
@@ -111,6 +163,7 @@ Language servers can run code of the project:
 
 - `typescript-language-server` loads TypeScript and its plugins from `node_modules`.
 - `rust-analyzer` runs build scripts and procedural macros.
+- The other servers with `Yes` in the table can run build scripts or project tools.
 
 The plugin applies these rules:
 

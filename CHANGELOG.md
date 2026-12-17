@@ -9,7 +9,8 @@ All packages have the same version, and the packages use semantic versioning.
 
 - The package `ovid-ext-lsp` with the `lsp` plugin. Its entry point is `lsp = "ovid_ext_lsp:plugin"` in the `ovid_core.plugins.v1` group.
 - The capability `lsp.diagnostics`. Its agent hook gets the diagnostics of each edited file from a language server and adds the new findings to the edit result. A late verdict goes to the run as a new message. All agents of one workspace root share the state of the files.
-- A server registry with `ty`, `pyright`, `typescript-language-server`, and `rust-analyzer`, with supported version ranges and install commands.
+- A server registry with 18 servers for Python, TypeScript and JavaScript, Rust, Go, C and C++, Java, C#, Kotlin, Ruby, PHP, Lua, shell scripts, YAML, Zig, Swift, Elixir and Terraform. Each server has an install command. `ty`, `pyright`, `typescript-language-server` and `rust-analyzer` also have a supported version range.
+- The `servers` setting. It adds a server with a full definition, changes the fields of a built-in server, or turns a server off.
 - The `trusted_roots` setting. Servers that run project code and project-local binaries are used only in a trusted root.
 - The extra `lsp` of the umbrella package `ovid-extensions`, which installs `ovid-ext-lsp`.
 - A Ruff check that stops a plugin from importing `ovid_native` or `pydantic_ai`.

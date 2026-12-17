@@ -9,6 +9,10 @@ class ServerOverride(BaseModel):
     command: str | None = None
     args: tuple[str, ...] | None = None
     disabled: bool = False
+    extensions: dict[str, str] | None = None
+    root_markers: tuple[str, ...] | None = None
+    runs_project_code: bool | None = None
+    install_hint: str | None = None
 
 
 class LspSettings(BaseModel):

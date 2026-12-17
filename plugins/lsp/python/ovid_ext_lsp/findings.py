@@ -42,7 +42,6 @@ def find_new_findings(
     *,
     min_severity: Literal['error', 'warning'],
 ) -> list[Finding]:
-    # Positions are not part of the key, so a finding that only moved to another line is not new.
     known = Counter((finding.severity, finding.code, finding.message) for finding in baseline)
     highest = ('error', 'warning').index(min_severity) + 1
     new: list[Finding] = []

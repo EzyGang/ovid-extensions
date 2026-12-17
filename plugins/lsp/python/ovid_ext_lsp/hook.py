@@ -18,8 +18,6 @@ logger = logging.getLogger(__name__)
 
 @dataclass(slots=True)
 class FileState:
-    # Core builds one hook for each agent and each rebuild. One state for each root lets a main agent edit and a
-    # child edit of the same file share the baseline and take over each other's pending check.
     texts: dict[Path, str] = field(default_factory=dict)
     baselines: dict[Path, Verdict] = field(default_factory=dict)
     pending: dict[Path, asyncio.Task[str | None]] = field(default_factory=dict)
@@ -91,7 +89,6 @@ class DiagnosticsHook[Deps](BaseToolHook[Deps]):
         return files
 
     def _start_check(self, file: Path, text: str) -> asyncio.Task[str | None]:
-        # The newer edit compares against the baseline of the older edit, because the cancelled check keeps no verdict.
         previous = self._pending.get(file)
         if previous is not None:
             previous.cancel()
@@ -114,7 +111,6 @@ class DiagnosticsHook[Deps](BaseToolHook[Deps]):
             return None
 
         self._baselines[file] = verdict
-        # Each server has its own codes and messages, so a verdict of another server is no baseline.
         known = baseline.findings if baseline is not None and baseline.server == verdict.server else ()
         new = find_new_findings(known, verdict.findings, min_severity=self._settings.min_severity)
         if not new:
@@ -139,7 +135,6 @@ class DiagnosticsHook[Deps](BaseToolHook[Deps]):
             return
 
         message = f'Diagnostics for {label} after tool call {call_id}:\n{text}'
-        # `enqueue` returns `None` when no run receives the content any more, for example after the run ended.
         if context.enqueue(message, priority='asap') is None:
             logger.info('The run ended before the diagnostics arrived, so the plugin drops them:\n%s', message)
 
@@ -150,7 +145,6 @@ class DiagnosticsHook[Deps](BaseToolHook[Deps]):
 
         error = task.exception()
         if error is not None:
-            # A failed check must never fail the edit, so the plugin logs the error and gives no verdict.
             logger.warning('The diagnostics check of %s failed', label, exc_info=error)
             return None
 
@@ -168,7 +162,7 @@ class DiagnosticsHook[Deps](BaseToolHook[Deps]):
 
         file = (self._root / path).resolve()
 
-        return file if file.is_relative_to(self._root) and self._manager.is_supported(file) else None
+        return file if file.is_relative_to(self._root) and self._manager.is_supported(file, self._settings) else None
 
     @staticmethod
     def _read_text(file: Path) -> str | None:
