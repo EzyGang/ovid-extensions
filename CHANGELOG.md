@@ -14,6 +14,10 @@ All packages have the same version, and the packages use semantic versioning.
 - The extra `lsp` of the umbrella package `ovid-extensions`, which installs `ovid-ext-lsp`.
 - A Ruff check that stops a plugin from importing `ovid_native` or `pydantic_ai`.
 
+### Changed
+
+- `ovid-ext-documents` and `ovid-ext-lsp` require `ovid-core` 0.3. Earlier versions of `ovid-ext-documents` work only with `ovid-core` 0.2 or 0.1.
+
 ## 0.2.0
 
 ### Changed
