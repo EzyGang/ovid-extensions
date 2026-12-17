@@ -173,5 +173,5 @@ class DiagnosticsHook[Deps](BaseToolHook[Deps]):
     def _read_text(file: Path) -> str | None:
         try:
             return file.read_text(encoding='utf-8', errors='replace')
-        except OSError:
+        except OSError, ValueError:
             return None
