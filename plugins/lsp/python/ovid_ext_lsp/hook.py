@@ -162,10 +162,11 @@ class DiagnosticsHook[Deps](BaseToolHook[Deps]):
         await self._manager.close_document(file)
 
     def _resolve(self, path: str) -> Path | None:
-        try:
-            file = (self._root / path).resolve()
-        except OSError, ValueError:
+        # Every file system call rejects a null character, but only POSIX `resolve()` raises for it.
+        if '\0' in path:
             return None
+
+        file = (self._root / path).resolve()
 
         return file if file.is_relative_to(self._root) and self._manager.is_supported(file) else None
 
@@ -173,5 +174,5 @@ class DiagnosticsHook[Deps](BaseToolHook[Deps]):
     def _read_text(file: Path) -> str | None:
         try:
             return file.read_text(encoding='utf-8', errors='replace')
-        except OSError, ValueError:
+        except OSError:
             return None
