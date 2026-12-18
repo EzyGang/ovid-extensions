@@ -1573,7 +1573,7 @@ wheels = [
 
 [[package]]
 name = "ovid-ext-documents"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "plugins/documents" }
 dependencies = [
     { name = "ovid-core" },
@@ -1584,7 +1584,7 @@ requires-dist = [{ name = "ovid-core", specifier = ">=0.3.0,<0.4.0" }]
 
 [[package]]
 name = "ovid-ext-lsp"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "plugins/lsp" }
 dependencies = [
     { name = "ovid-core" },
@@ -1599,7 +1599,7 @@ requires-dist = [
 
 [[package]]
 name = "ovid-extensions"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "extensions" }
 
 [package.optional-dependencies]
