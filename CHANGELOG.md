@@ -3,6 +3,17 @@
 This file records the changes of each release of the repository.
 All packages have the same version, and the packages use semantic versioning.
 
+## Unreleased
+
+### Fixed
+
+- `ovid-ext-documents` reads a Word 97-2003 file that macOS writes. Before, the file gave `damaged` ([iyulab/undoc#15](https://github.com/iyulab/undoc/issues/15)).
+- A DOCX paragraph with the built-in style "heading 1" to "heading 6" and no outline level, as LibreOffice writes it, is a heading and starts a section ([iyulab/undoc#16](https://github.com/iyulab/undoc/issues/16)).
+
+### Changed
+
+- `ovid-ext-documents` uses `undoc` 0.31.1.
+
 ## 0.3.0
 
 ### Added
