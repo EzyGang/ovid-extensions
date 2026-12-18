@@ -7,6 +7,7 @@ All packages have the same version and one release tag.
 | Plugin | Package | Contribution |
 | --- | --- | --- |
 | `documents` | [`ovid-ext-documents`](plugins/documents/README.md) | Rust format handlers for PDF, DOCX, DOC, XLSX, XLS, ODS, and CSV files in the Ovid Core `read` tool. |
+| `lsp` | [`ovid-ext-lsp`](plugins/lsp/README.md) | Language server diagnostics after each edit. The model gets only the findings that the edit added. |
 
 The umbrella package `ovid-extensions` contains no code.
 It has one extra for each plugin, and each extra pins the plugin package to the same version.
@@ -25,7 +26,7 @@ Or install it through the umbrella package:
 uv add "ovid-extensions[documents]"
 ```
 
-The packages need Python 3.14 and `ovid-core` 0.1.
+The packages need Python 3.14 and `ovid-core` 0.3.
 
 ## Enable a plugin
 

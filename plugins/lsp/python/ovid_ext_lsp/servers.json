@@ -1,0 +1,194 @@
+{
+  "servers": [
+    {
+      "id": "ty",
+      "extensions": {".py": "python", ".pyi": "python"},
+      "root_markers": ["ty.toml", "pyproject.toml", "setup.py", "setup.cfg"],
+      "command": "ty",
+      "args": ["server"],
+      "version_command": ["ty", "--version"],
+      "version_range": ">=1.4.0,<2.0.0",
+      "install_hint": "uv tool install ty@1.4.0",
+      "runs_project_code": false
+    },
+    {
+      "id": "pyright",
+      "extensions": {".py": "python", ".pyi": "python"},
+      "root_markers": ["pyrightconfig.json", "pyproject.toml", "setup.py", "setup.cfg"],
+      "command": "pyright-langserver",
+      "args": ["--stdio"],
+      "version_command": ["pyright", "--version"],
+      "version_range": ">=1.1.414,<2.0.0",
+      "install_hint": "npm install --global pyright@1.1.414",
+      "runs_project_code": false
+    },
+    {
+      "id": "typescript-language-server",
+      "extensions": {
+        ".ts": "typescript",
+        ".mts": "typescript",
+        ".cts": "typescript",
+        ".tsx": "typescriptreact",
+        ".js": "javascript",
+        ".mjs": "javascript",
+        ".cjs": "javascript",
+        ".jsx": "javascriptreact"
+      },
+      "root_markers": ["tsconfig.json", "jsconfig.json", "package.json"],
+      "command": "typescript-language-server",
+      "args": ["--stdio"],
+      "version_command": ["typescript-language-server", "--version"],
+      "version_range": ">=6.0.0,<7.0.0",
+      "install_hint": "npm install --global typescript-language-server@6.1.0 typescript",
+      "runs_project_code": true
+    },
+    {
+      "id": "rust-analyzer",
+      "extensions": {".rs": "rust"},
+      "root_markers": ["Cargo.lock", "rust-project.json"],
+      "command": "rust-analyzer",
+      "args": [],
+      "version_command": ["rust-analyzer", "--version"],
+      "version_range": ">=1.97.0,<2.0.0",
+      "install_hint": "rustup component add rust-analyzer",
+      "runs_project_code": true
+    },
+    {
+      "id": "gopls",
+      "extensions": {".go": "go"},
+      "root_markers": ["go.work", "go.mod"],
+      "command": "gopls",
+      "args": ["serve"],
+      "install_hint": "go install golang.org/x/tools/gopls@latest",
+      "runs_project_code": true
+    },
+    {
+      "id": "clangd",
+      "extensions": {
+        ".c": "c",
+        ".h": "c",
+        ".cc": "cpp",
+        ".cpp": "cpp",
+        ".cxx": "cpp",
+        ".hh": "cpp",
+        ".hpp": "cpp",
+        ".hxx": "cpp",
+        ".m": "objective-c",
+        ".mm": "objective-cpp"
+      },
+      "root_markers": ["compile_commands.json", "compile_flags.txt", ".clangd", "CMakeLists.txt"],
+      "command": "clangd",
+      "args": ["--background-index"],
+      "install_hint": "brew install llvm",
+      "runs_project_code": false
+    },
+    {
+      "id": "jdtls",
+      "extensions": {".java": "java"},
+      "root_markers": ["pom.xml", "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"],
+      "command": "jdtls",
+      "args": [],
+      "install_hint": "brew install jdtls",
+      "runs_project_code": true
+    },
+    {
+      "id": "csharp-ls",
+      "extensions": {".cs": "csharp"},
+      "root_markers": ["global.json", "Directory.Build.props"],
+      "command": "csharp-ls",
+      "args": [],
+      "install_hint": "dotnet tool install --global csharp-ls",
+      "runs_project_code": true
+    },
+    {
+      "id": "kotlin-lsp",
+      "extensions": {".kt": "kotlin", ".kts": "kotlin"},
+      "root_markers": ["settings.gradle.kts", "settings.gradle", "build.gradle.kts", "build.gradle", "pom.xml"],
+      "command": "kotlin-lsp",
+      "args": ["--stdio"],
+      "install_hint": "brew install JetBrains/utils/kotlin-lsp",
+      "runs_project_code": true
+    },
+    {
+      "id": "ruby-lsp",
+      "extensions": {".rb": "ruby", ".rake": "ruby", ".gemspec": "ruby"},
+      "root_markers": ["Gemfile", ".ruby-version"],
+      "command": "ruby-lsp",
+      "args": [],
+      "install_hint": "gem install ruby-lsp",
+      "runs_project_code": true
+    },
+    {
+      "id": "intelephense",
+      "extensions": {".php": "php"},
+      "root_markers": ["composer.json"],
+      "command": "intelephense",
+      "args": ["--stdio"],
+      "install_hint": "npm install --global intelephense",
+      "runs_project_code": false
+    },
+    {
+      "id": "lua-language-server",
+      "extensions": {".lua": "lua"},
+      "root_markers": [".luarc.json", ".luarc.jsonc"],
+      "command": "lua-language-server",
+      "args": [],
+      "install_hint": "brew install lua-language-server",
+      "runs_project_code": false
+    },
+    {
+      "id": "bash-language-server",
+      "extensions": {".sh": "shellscript", ".bash": "shellscript"},
+      "root_markers": [],
+      "command": "bash-language-server",
+      "args": ["start"],
+      "install_hint": "npm install --global bash-language-server",
+      "runs_project_code": false
+    },
+    {
+      "id": "yaml-language-server",
+      "extensions": {".yaml": "yaml", ".yml": "yaml"},
+      "root_markers": [],
+      "command": "yaml-language-server",
+      "args": ["--stdio"],
+      "install_hint": "npm install --global yaml-language-server",
+      "runs_project_code": false
+    },
+    {
+      "id": "zls",
+      "extensions": {".zig": "zig"},
+      "root_markers": ["build.zig", "build.zig.zon", "zls.json"],
+      "command": "zls",
+      "args": [],
+      "install_hint": "brew install zls",
+      "runs_project_code": true
+    },
+    {
+      "id": "sourcekit-lsp",
+      "extensions": {".swift": "swift"},
+      "root_markers": ["Package.swift"],
+      "command": "sourcekit-lsp",
+      "args": [],
+      "install_hint": "Install the Swift toolchain from https://swift.org/install",
+      "runs_project_code": true
+    },
+    {
+      "id": "elixir-ls",
+      "extensions": {".ex": "elixir", ".exs": "elixir"},
+      "root_markers": ["mix.exs"],
+      "command": "elixir-ls",
+      "args": [],
+      "install_hint": "brew install elixir-ls",
+      "runs_project_code": true
+    },
+    {
+      "id": "terraform-ls",
+      "extensions": {".tf": "terraform", ".tfvars": "terraform-vars"},
+      "root_markers": [".terraform.lock.hcl"],
+      "command": "terraform-ls",
+      "args": ["serve"],
+      "install_hint": "brew install hashicorp/tap/terraform-ls",
+      "runs_project_code": false
+    }
+  ]
+}

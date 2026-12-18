@@ -1,0 +1,38 @@
+[project]
+name = "ovid-ext-lsp"
+version = "0.2.0"
+description = "Language server diagnostics after each edit for Ovid agents"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["ai-agents", "pydantic-ai", "lsp", "language-server", "diagnostics"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.14",
+    "Typing :: Typed",
+]
+authors = [
+    { name = "Galtozzy", email = "galtozzy+git@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "ovid-core>=0.3.0,<0.4.0",
+    "pydantic>=2.14.0,<3.0.0",
+]
+
+[project.entry-points."ovid_core.plugins.v1"]
+lsp = "ovid_ext_lsp:plugin"
+
+[project.urls]
+Issues = "https://github.com/EzyGang/ovid-extensions/issues"
+Repository = "https://github.com/EzyGang/ovid-extensions"
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["python/ovid_ext_lsp"]
