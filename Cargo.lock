@@ -172,7 +172,7 @@ checksum = "553a225397137420dc7aac65d854e91063d61a311e642b5ab1ab65e4219418cb"
 dependencies = [
  "atoi_simd",
  "byteorder",
- "cfb 0.17.0",
+ "cfb",
  "codepage",
  "encoding_rs",
  "fast-float2",
@@ -199,17 +199,6 @@ checksum = "e2c83b047f9bcb5587644e37662f4d130495e397921920a78a9f7508bb9f9fc9"
 dependencies = [
  "find-msvc-tools",
  "shlex",
-]
-
-[[package]]
-name = "cfb"
-version = "0.16.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fef29b910ef2b9dbecc60168d1568d643c633b0518af970c17e83bd5f6e2c94f"
-dependencies = [
- "fnv",
- "uuid",
- "web-time",
 ]
 
 [[package]]
@@ -803,7 +792,7 @@ name = "ovid-ext-documents"
 version = "0.3.0"
 dependencies = [
  "calamine",
- "cfb 0.17.0",
+ "cfb",
  "chardetng",
  "csv",
  "encoding_rs",
@@ -1197,11 +1186,11 @@ checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
 
 [[package]]
 name = "undoc"
-version = "0.31.0"
+version = "0.31.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "197410f86183e35eca7aa0092e087369b3ce981aca113e10ade35cc9fbc0d70c"
+checksum = "8b29de0d2a9e33af713fade52c817051f93ce4ecaccce30b8730243ee31e381a"
 dependencies = [
- "cfb 0.16.0",
+ "cfb",
  "encoding_rs",
  "flate2",
  "quick-xml",

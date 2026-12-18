@@ -101,14 +101,15 @@ pub(crate) fn build_archive(entries: &[(&str, &[u8])]) -> Vec<u8> {
 
 /// Builds a DOCX document with the given `w:body` content, two heading styles and two lists.
 ///
-/// `Heading1` and `Heading2` are headings. List 1 is bulleted and list 2 is numbered.
+/// `Heading1` has an outline level and `Heading2` has none, as LibreOffice writes it. Both are
+/// headings. List 1 is bulleted and list 2 is numbered.
 pub(crate) fn build_docx(body: &str) -> Vec<u8> {
     let document = format!("<w:document xmlns:w=\"{WORD}\"><w:body>{body}</w:body></w:document>");
     let styles = format!(
         "<w:styles xmlns:w=\"{WORD}\"><w:style w:type=\"paragraph\" w:styleId=\"Heading1\"><w:name \
          w:val=\"heading 1\"/><w:pPr><w:outlineLvl w:val=\"0\"/></w:pPr></w:style><w:style \
-         w:type=\"paragraph\" w:styleId=\"Heading2\"><w:name w:val=\"heading 2\"/><w:pPr>\
-         <w:outlineLvl w:val=\"1\"/></w:pPr></w:style></w:styles>"
+         w:type=\"paragraph\" w:styleId=\"Heading2\"><w:name w:val=\"heading 2\"/></w:style>\
+         </w:styles>"
     );
     let numbering = format!(
         "<w:numbering xmlns:w=\"{WORD}\"><w:abstractNum w:abstractNumId=\"0\"><w:lvl w:ilvl=\"0\">\

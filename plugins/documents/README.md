@@ -55,7 +55,7 @@ Each handler returns Markdown with the `text/markdown` content type:
 
 - A PDF page starts with a `<!-- Page N of M -->` line, followed by the Markdown of the page.
 - A DOCX or DOC section starts with a `<!-- Section N of M -->` line. Each heading starts a section. The content before the first heading is the first section. Headings, paragraphs, lists, and tables keep their document order.
-- The `undoc` crate reads DOCX and DOC files. A DOCX heading comes from a paragraph style with an outline level, and a DOC heading from a "heading N" style. The result contains no images.
+- The `undoc` crate reads DOCX and DOC files. A DOCX heading comes from a paragraph style with an outline level, or from a built-in style "heading 1" to "heading 6". A DOC heading comes from a "heading N" style. The result contains no images.
 - A spreadsheet or CSV result is a Markdown table. Its first row is the header row of the sheet, and the window counts only the data rows.
 - A spreadsheet result starts with a line that names the sheet and all sheets of the workbook. The `sheet` argument of `read` selects a sheet. The default is the first sheet.
 - The CSV handler detects the text encoding. A `.tsv` name or the `text/tab-separated-values` media type selects the tab delimiter.
@@ -108,7 +108,7 @@ The PDF, DOCX, and DOC parsers check before and after the conversion of the docu
 
 ## Known limits
 
-The DOCX and DOC handlers use [`undoc`](https://crates.io/crates/undoc) 0.30.0. These upstream limits apply:
+The DOCX and DOC handlers use [`undoc`](https://crates.io/crates/undoc) 0.31.1. These limits apply:
 
-- A DOCX paragraph with the built-in style "heading 1" to "heading 9" is a heading only when the style has an outline level. LibreOffice writes "heading 1" without an outline level, so that heading becomes bold text and does not start a section ([iyulab/undoc#16](https://github.com/iyulab/undoc/issues/16)).
-- A Word 97-2003 file that macOS writes (TextEdit "Word 97 Format" or `textutil -convert doc`) gives `damaged`, because `undoc` rejects its compound file ([iyulab/undoc#15](https://github.com/iyulab/undoc/issues/15)).
+- A DOCX paragraph with the built-in style "heading 7" to "heading 9" is a heading only when the style has an outline level.
+- A Word 97-2003 file that macOS writes (TextEdit "Word 97 Format" or `textutil -convert doc`) uses only the "Normal" style. Its headings are bold text, so the whole file is one section.
