@@ -3,7 +3,7 @@
 This file records the changes of each release of the repository.
 All packages have the same version, and the packages use semantic versioning.
 
-## Unreleased
+## 0.3.0
 
 ### Added
 
@@ -12,12 +12,13 @@ All packages have the same version, and the packages use semantic versioning.
 - A server registry with 18 servers for Python, TypeScript and JavaScript, Rust, Go, C and C++, Java, C#, Kotlin, Ruby, PHP, Lua, shell scripts, YAML, Zig, Swift, Elixir and Terraform. Each server has an install command. `ty`, `pyright`, `typescript-language-server` and `rust-analyzer` also have a supported version range.
 - The `servers` setting. It adds a server with a full definition, changes the fields of a built-in server, or turns a server off.
 - The `trusted_roots` setting. Servers that run project code and project-local binaries are used only in a trusted root.
-- The extra `lsp` of the umbrella package `ovid-extensions`, which installs `ovid-ext-lsp`.
+- The extra `lsp` of the umbrella package `ovid-extensions`, which installs `ovid-ext-lsp` 0.3.0.
 - A Ruff check that stops a plugin from importing `ovid_native` or `pydantic_ai`.
 
 ### Changed
 
 - `ovid-ext-documents` and `ovid-ext-lsp` require `ovid-core` 0.3. Earlier versions of `ovid-ext-documents` work only with `ovid-core` 0.2 or 0.1.
+- The extra `documents` of the umbrella package `ovid-extensions` installs `ovid-ext-documents` 0.3.0.
 
 ## 0.2.0
 

@@ -1,6 +1,6 @@
 [project]
 name = "ovid-ext-lsp"
-version = "0.2.0"
+version = "0.3.0"
 description = "Language server diagnostics after each edit for Ovid agents"
 readme = "README.md"
 license = "MIT"
