@@ -3,7 +3,7 @@
 This file records the changes of each release of the repository.
 All packages have the same version, and the packages use semantic versioning.
 
-## Unreleased
+## 0.3.1
 
 ### Fixed
 
@@ -13,8 +13,9 @@ All packages have the same version, and the packages use semantic versioning.
 ### Changed
 
 - `ovid-ext-documents` uses `undoc` 0.31.1.
-- `ovid-ext-documents` and `ovid-ext-lsp` require `ovid-core` 0.3.0 or later, without a maximum version. Before, they worked only with `ovid-core` 0.3.
+- `ovid-ext-documents` requires `ovid-core` 0.3.0 or later, and `ovid-ext-lsp` requires `ovid-core` 0.3.1 or later. The maximum version is gone. Before, both worked only with `ovid-core` 0.3.
 - `ovid-ext-lsp` uses the service `ovid_core.workspace_root` instead of the complete workspace session of `ovid-native`. An application must bind this service.
+- The extras of the umbrella package `ovid-extensions` install `ovid-ext-documents` 0.3.1 and `ovid-ext-lsp` 0.3.1.
 
 ## 0.3.0
 
