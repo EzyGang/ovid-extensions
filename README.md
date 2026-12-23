@@ -26,7 +26,7 @@ Or install it through the umbrella package:
 uv add "ovid-extensions[documents]"
 ```
 
-The packages need Python 3.14 and `ovid-core` 0.3.
+The packages need Python 3.14 and `ovid-core` 0.3.0 or later.
 
 ## Enable a plugin
 

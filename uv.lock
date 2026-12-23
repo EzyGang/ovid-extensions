@@ -1580,7 +1580,7 @@ dependencies = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "ovid-core", specifier = ">=0.3.0,<0.4.0" }]
+requires-dist = [{ name = "ovid-core", specifier = ">=0.3.0" }]
 
 [[package]]
 name = "ovid-ext-lsp"
@@ -1593,7 +1593,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "ovid-core", specifier = ">=0.3.0,<0.4.0" },
+    { name = "ovid-core", specifier = ">=0.3.0" },
     { name = "pydantic", specifier = ">=2.14.0,<3.0.0" },
 ]
 

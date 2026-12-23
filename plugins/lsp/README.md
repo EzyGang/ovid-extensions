@@ -4,7 +4,7 @@
 After each edit, it gets the diagnostics of the edited files from a language server.
 It gives the model only the findings that the edit added.
 
-The package needs Python 3.14 and `ovid-core` 0.3.
+The package needs Python 3.14 and `ovid-core` 0.3.0 or later.
 It is pure Python.
 It does not install a language server.
 
