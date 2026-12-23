@@ -53,25 +53,27 @@ pip install "ovid-extensions[lsp]"
 
 1. Enable the plugin in `OvidConfig.plugins`.
 2. Activate the plugins with `PluginHost`.
-3. Bind the `ovid_native.workspace` service, API version 10, and build the plugin capabilities with `PluginHost.build_capabilities`.
+3. Bind the `ovid_core.workspace_root` service, and build the plugin capabilities with `PluginHost.build_capabilities`.
 
 ```python
 from ovid_core.config import OvidConfig, PluginConfig
 from ovid_core.plugins import PluginHost, discover_plugins
-from ovid_core.services import AgentServices
-from ovid_native.workspace.service import NativeWorkspaceSession, create_workspace_binding
+from ovid_core.services import AgentServiceBinding, AgentServiceRef, AgentServices
+from ovid_core.workspace_root import WORKSPACE_ROOT_SERVICE_KEY
+from ovid_native.workspace.service import NativeWorkspaceSession
 
 
 config = OvidConfig(plugins={'lsp': PluginConfig(config={'trusted_roots': ['~/Projects']})})
 workspace = NativeWorkspaceSession(root=project_root)
+root = AgentServiceBinding(ref=AgentServiceRef(key=WORKSPACE_ROOT_SERVICE_KEY), value=workspace, provider='app')
 
 async with PluginHost.activate(config, discover_plugins()) as plugins:
-    capabilities = plugins.build_capabilities(services=AgentServices((create_workspace_binding(workspace),)))
+    capabilities = plugins.build_capabilities(services=AgentServices((root,)))
 ```
 
 The capability `lsp.diagnostics` adds one agent hook. The hook sees the tool calls of all capabilities of the agent.
 All agents of one workspace root share the kept texts, the baselines, and the pending checks.
-The plugin reads only the `root` of the workspace service.
+The plugin needs only the root folder of the workspace, so it does not depend on a version of `ovid-native`.
 A workspace without a root gets no hook.
 
 ## Settings

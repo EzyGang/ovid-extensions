@@ -14,6 +14,7 @@ All packages have the same version, and the packages use semantic versioning.
 
 - `ovid-ext-documents` uses `undoc` 0.31.1.
 - `ovid-ext-documents` and `ovid-ext-lsp` require `ovid-core` 0.3.0 or later, without a maximum version. Before, they worked only with `ovid-core` 0.3.
+- `ovid-ext-lsp` uses the service `ovid_core.workspace_root` instead of the complete workspace session of `ovid-native`. An application must bind this service.
 
 ## 0.3.0
 

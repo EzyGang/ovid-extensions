@@ -12,8 +12,9 @@ from ovid_core.hooks import BaseToolHook
 from ovid_core.plugins import PluginHost, discover_plugins, load_plugin
 from ovid_core.routing import ModelRef
 from ovid_core.runtime import RunResult
-from ovid_core.services import AgentServices
-from ovid_native.workspace.service import NativeWorkspaceSession, create_workspace_binding
+from ovid_core.services import AgentServiceBinding, AgentServiceRef, AgentServices
+from ovid_core.workspace_root import WORKSPACE_ROOT_SERVICE_KEY
+from ovid_native.workspace.service import NativeWorkspaceSession
 from pydantic import JsonValue
 
 from ovid_ext_lsp import plugin
@@ -27,7 +28,9 @@ def build_config(*fake_options: str, grace_ms: int) -> OvidConfig:
 
 
 def build_services(root: Path, *, rootless: bool = False) -> AgentServices:
-    return AgentServices((create_workspace_binding(NativeWorkspaceSession(root=root, rootless=rootless)),))
+    workspace = NativeWorkspaceSession(root=root, rootless=rootless)
+    ref = AgentServiceRef(key=WORKSPACE_ROOT_SERVICE_KEY)
+    return AgentServices((AgentServiceBinding(ref=ref, value=workspace, provider='tests'),))
 
 
 def find_agent_hooks(
