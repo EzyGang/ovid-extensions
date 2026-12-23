@@ -85,7 +85,7 @@ Generated extensions, Python caches, `target/`, `dist/`, and coverage output are
 
 - Every package and the Cargo workspace have the same version. `scripts/check_versions.py` checks the plugin packages, their crates, the umbrella package, and the umbrella pins. In a release run, it also checks that the tag is `v<version>`.
 - Cargo generates and commits `Cargo.lock`, and uv generates and commits `uv.lock`. Never edit them by hand.
-- Declare the supported `ovid-core` range in the `pyproject.toml` of each plugin. Dependencies resolve from PyPI. Do not add git or path sources outside the workspace sources.
+- Declare the minimum `ovid-core` version in the `pyproject.toml` of each plugin, and no maximum version. The [plugin API v1](https://github.com/EzyGang/ovid-core/blob/main/docs/content/api/plugins.md#plugin-api-v1) stays compatible, and the entry-point group gives the API version of the plugin. Import only names of that API in runtime code. Dependencies resolve from PyPI. Do not add git or path sources outside the workspace sources.
 - Pin each direct Rust dependency with `=`. Check the license of each new crate in `cargo tree -e normal`. Report to the owner a crate that is not available under MIT or Apache-2.0.
 - A Rust dependency must not build C code on the five wheel targets.
 - Follow semantic versioning independently from `ovid-core`.

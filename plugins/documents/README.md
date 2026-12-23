@@ -3,7 +3,7 @@
 `ovid-ext-documents` is the `documents` plugin for Ovid.
 It adds Rust format handlers for PDF, DOCX, DOC, XLSX, XLS, ODS, and CSV files to the Ovid Core `read` tool.
 
-The package needs Python 3.14 and `ovid-core` 0.3.
+The package needs Python 3.14 and `ovid-core` 0.3.0 or later.
 Wheels contain the native parsers for Linux x86-64 and ARM64, macOS x86-64 and ARM64, and Windows x86-64.
 They need no system library.
 

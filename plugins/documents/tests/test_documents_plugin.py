@@ -16,7 +16,7 @@ def test_the_documents_plugin_is_discovered_through_its_entry_point() -> None:
         'ovid_ext_documents:plugin',
         True,
     )
-    assert entry.requires_ovid_core == '<0.4.0,>=0.3.0'
+    assert entry.requires_ovid_core == '>=0.3.0'
     assert load_plugin(entry) is plugin
     assert plugin.version == version('ovid-ext-documents')
 

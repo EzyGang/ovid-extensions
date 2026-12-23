@@ -13,6 +13,7 @@ All packages have the same version, and the packages use semantic versioning.
 ### Changed
 
 - `ovid-ext-documents` uses `undoc` 0.31.1.
+- `ovid-ext-documents` and `ovid-ext-lsp` require `ovid-core` 0.3.0 or later, without a maximum version. Before, they worked only with `ovid-core` 0.3.
 
 ## 0.3.0
 
