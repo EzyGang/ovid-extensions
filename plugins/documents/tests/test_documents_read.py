@@ -15,6 +15,7 @@ from documents_fixtures import (
     build_xlsx,
 )
 from documents_read_support import RemoteScheme, open_documents_read
+from ovid_core.errors import ToolExecutionError
 from ovid_core.read import ResourceLimits, SchemeHandler
 from ovid_core.tools.models import ToolResult
 
@@ -128,11 +129,10 @@ def test_content_detection_takes_a_docx_without_extension_but_not_a_plain_zip(tm
     (tmp_path / 'bundle').write_bytes(build_archive({'notes/readme.txt': 'text'}))
 
     detected = read(tmp_path, 'guide')
-    plain = read(tmp_path, 'bundle')
 
     assert str(detected.content).endswith('<!-- Section 1 of 1 -->\n\nDetected')
-    assert plain.metadata['content_type'] == 'text/plain'
-    assert str(plain.content) == '[Could not read bundle: workspace file contains binary content]'
+    with pytest.raises(ToolExecutionError, match=r'^\[Could not read bundle: workspace file contains binary content'):
+        read(tmp_path, 'bundle')
 
 
 def test_a_long_pdf_stays_within_output_chars_without_the_safety_cut(tmp_path: Path) -> None:
