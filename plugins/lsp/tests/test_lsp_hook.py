@@ -42,7 +42,7 @@ def test_the_first_edit_reports_only_new_errors_against_the_kept_text(tmp_path: 
 
 
 def test_a_new_file_has_an_empty_baseline_and_the_findings_are_cut_at_the_limit(tmp_path: Path) -> None:
-    settings = LspSettings(max_diagnostics_per_file=1, min_severity='warning')
+    settings = LspSettings(grace_ms=5000, max_diagnostics_per_file=1, min_severity='warning')
     text = 'a = 1  # WARNING:W1:second\n# HINT:H1:hint; ERROR::first\n'
 
     async def run() -> str | None:
