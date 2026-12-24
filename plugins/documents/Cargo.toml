@@ -20,8 +20,8 @@ csv = "=1.4.0"
 encoding_rs = "=0.8.44"
 pdf-inspector = "=1.27.2"
 pyo3 = { workspace = true }
-undoc = { version = "=0.31.1", default-features = false, features = ["docx", "doc", "codepages"] }
-zip = { version = "=9.9.0", default-features = false, features = ["deflate"] }
+undoc = { version = "=0.32.0", default-features = false, features = ["docx", "doc", "codepages"] }
+zip = { version = "=9.10.0", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
 cfb = "=0.17.0"
