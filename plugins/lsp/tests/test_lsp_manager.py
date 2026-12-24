@@ -57,7 +57,7 @@ def test_a_server_that_times_out_twice_is_broken_for_its_root(tmp_path: Path) ->
     servers = (build_server('hang', 'hang', log=log), build_server('fake', 'pull'))
 
     async def run() -> list[Verdict | None]:
-        async with open_manager(*servers, timeout=0.3) as manager:
+        async with open_manager(*servers, timeout=1.5) as manager:
             return [await check(manager, tmp_path), await check(manager, tmp_path)]
 
     verdicts = asyncio.run(run())

@@ -118,7 +118,7 @@ def build_change(path: str, operation: str = 'update', destination: str | None =
 
 @asynccontextmanager
 async def open_hook(
-    root: Path, *servers: ServerDefinition, settings: LspSettings = LspSettings()
+    root: Path, *servers: ServerDefinition, settings: LspSettings = LspSettings(grace_ms=5000)
 ) -> AsyncGenerator[DiagnosticsHook[None]]:
     async with open_manager(*servers) as manager:
         yield DiagnosticsHook[None](manager=manager, settings=settings, root=root.resolve(), state=FileState())

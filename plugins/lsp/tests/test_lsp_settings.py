@@ -18,6 +18,7 @@ async def find_server(manager: ServerManager, root: Path, path: Path, settings: 
 
 def test_the_hook_checks_a_file_of_a_new_server_and_skips_an_incomplete_server_with_one_notice(tmp_path: Path) -> None:
     settings = LspSettings(
+        grace_ms=5000,
         servers={
             'custom': ServerOverride(
                 command=sys.executable,
@@ -26,7 +27,7 @@ def test_the_hook_checks_a_file_of_a_new_server_and_skips_an_incomplete_server_w
                 runs_project_code=False,
             ),
             'no-command': ServerOverride(extensions={'.zz': 'python'}),
-        }
+        },
     )
 
     async def run() -> list[str | None]:

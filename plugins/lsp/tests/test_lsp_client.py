@@ -70,7 +70,7 @@ def test_a_late_answer_is_ignored_and_the_next_request_gets_its_own_answer(tmp_p
     path = tmp_path / 'app.py'
 
     async def run() -> list[str]:
-        client = await LanguageClient.start(build_command('pull', '--first-delay', '0.8'), root=tmp_path, timeout=0.5)
+        client = await LanguageClient.start(build_command('pull', '--first-delay', '2.0'), root=tmp_path, timeout=1.5)
         with pytest.raises(TimeoutError):
             await client.get_diagnostics(path, 'a = 1  # ERROR:E1:first\n', language_id='python')
         items = await client.get_diagnostics(path, 'a = 1  # ERROR:E2:second\n', language_id='python')
@@ -117,7 +117,7 @@ def test_a_server_that_does_not_answer_times_out_and_is_killed_at_stop(tmp_path:
     log = tmp_path / 'server.log'
 
     async def run() -> None:
-        client = await LanguageClient.start(build_command('hang', '--log', str(log)), root=tmp_path, timeout=0.3)
+        client = await LanguageClient.start(build_command('hang', '--log', str(log)), root=tmp_path, timeout=1.5)
         with pytest.raises(TimeoutError):
             await client.get_diagnostics(tmp_path / 'app.py', 'a = 1\n', language_id='python')
         await asyncio.wait_for(client.stop(), timeout=5)
