@@ -12,14 +12,14 @@ dev = [
     # The umbrella extras install every plugin package of the workspace.
     "ovid-extensions[documents,lsp]",
     "coverage[toml]>=7.18.0",
-    "maturin>=1.16.0,<2.0.0",
+    "maturin>=1.17.0,<2.0.0",
     # The documents tests read workspace files through the ovid-native file handler.
     "ovid-native>=0.3.1,<0.4.0",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
-    "ruff>=0.17.7",
+    "ruff>=0.17.8",
     "taskipy>=1.14.1",
-    "ty>=1.4.0",
+    "ty>=1.5.0",
 ]
 
 [tool.taskipy.tasks]
