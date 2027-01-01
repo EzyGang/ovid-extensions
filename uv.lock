@@ -10,6 +10,7 @@ resolution-markers = [
 [manifest]
 members = [
     "ovid-ext-documents",
+    "ovid-ext-github",
     "ovid-ext-lsp",
     "ovid-extensions",
 ]
@@ -18,7 +19,7 @@ members = [
 dev = [
     { name = "coverage", extras = ["toml"], specifier = ">=7.18.0" },
     { name = "maturin", specifier = ">=1.16.0,<2.0.0" },
-    { name = "ovid-extensions", extras = ["documents", "lsp"], editable = "extensions" },
+    { name = "ovid-extensions", extras = ["documents", "github", "lsp"], editable = "extensions" },
     { name = "ovid-native", specifier = ">=0.3.1,<0.4.0" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
@@ -1583,6 +1584,23 @@ dependencies = [
 requires-dist = [{ name = "ovid-core", specifier = ">=0.3.0" }]
 
 [[package]]
+name = "ovid-ext-github"
+version = "0.3.1"
+source = { editable = "plugins/github" }
+dependencies = [
+    { name = "httpx2" },
+    { name = "ovid-core" },
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx2", specifier = ">=2.16.2,<3.0.0" },
+    { name = "ovid-core", specifier = ">=0.3.1" },
+    { name = "pydantic", specifier = ">=2.14.0,<3.0.0" },
+]
+
+[[package]]
 name = "ovid-ext-lsp"
 version = "0.3.1"
 source = { editable = "plugins/lsp" }
@@ -1606,6 +1624,9 @@ source = { editable = "extensions" }
 documents = [
     { name = "ovid-ext-documents" },
 ]
+github = [
+    { name = "ovid-ext-github" },
+]
 lsp = [
     { name = "ovid-ext-lsp" },
 ]
@@ -1613,9 +1634,10 @@ lsp = [
 [package.metadata]
 requires-dist = [
     { name = "ovid-ext-documents", marker = "extra == 'documents'", editable = "plugins/documents" },
+    { name = "ovid-ext-github", marker = "extra == 'github'", editable = "plugins/github" },
     { name = "ovid-ext-lsp", marker = "extra == 'lsp'", editable = "plugins/lsp" },
 ]
-provides-extras = ["documents", "lsp"]
+provides-extras = ["documents", "github", "lsp"]
 
 [[package]]
 name = "ovid-native"

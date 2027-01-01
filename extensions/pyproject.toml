@@ -20,6 +20,7 @@ dependencies = []
 
 [project.optional-dependencies]
 documents = ["ovid-ext-documents==0.3.1"]
+github = ["ovid-ext-github==0.3.1"]
 lsp = ["ovid-ext-lsp==0.3.1"]
 
 [project.urls]

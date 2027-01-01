@@ -3,6 +3,16 @@
 This file records the changes of each release of the repository.
 All packages have the same version, and the packages use semantic versioning.
 
+## Unreleased
+
+### Added
+
+- The package `ovid-ext-github` with the `github` plugin. Its entry point is `github = "ovid_ext_github:plugin"` in the `ovid_core.plugins.v1` group.
+- The schemes `pr://` and `issue://` in the Ovid Core `read` tool. A pull request has its description, reviews, comments, and comments on the code. `pr://12/diff` gives its diff.
+- A URL with only a number uses the `default_repo` setting, or the GitHub remote of the workspace.
+- The secret `token` setting for private repositories.
+- The extra `github` of the umbrella package `ovid-extensions`, which installs `ovid-ext-github`.
+
 ## 0.3.1
 
 ### Fixed
