@@ -3,7 +3,7 @@
 This file records the changes of each release of the repository.
 All packages have the same version, and the packages use semantic versioning.
 
-## Unreleased
+## 0.4.0
 
 ### Added
 
@@ -11,7 +11,11 @@ All packages have the same version, and the packages use semantic versioning.
 - The schemes `pr://` and `issue://` in the Ovid Core `read` tool. A pull request has its description, reviews, comments, and comments on the code. `pr://12/diff` gives its diff.
 - A URL with only a number uses the `default_repo` setting, or the GitHub remote of the workspace.
 - The secret `token` setting for private repositories.
-- The extra `github` of the umbrella package `ovid-extensions`, which installs `ovid-ext-github`.
+- The extra `github` of the umbrella package `ovid-extensions`, which installs `ovid-ext-github` 0.4.0.
+
+### Changed
+
+- The extras `documents` and `lsp` of the umbrella package `ovid-extensions` install `ovid-ext-documents` 0.4.0 and `ovid-ext-lsp` 0.4.0. These two packages have no other change.
 
 ## 0.3.1
 
