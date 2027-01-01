@@ -66,6 +66,7 @@ jobs:
       matrix:
         plugin:
           - documents
+          - github
           - lsp
         os:
           - ubuntu-latest
