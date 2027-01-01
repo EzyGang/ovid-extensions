@@ -99,6 +99,9 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Install dependencies
         run: uv sync --locked --no-install-workspace
+      # An application installs the plugins with the newest Ovid packages, and nothing else updates them in the lock file.
+      - name: Use the newest released Ovid packages
+        run: uv pip install --upgrade-package ovid-core --upgrade-package ovid-native ovid-core ovid-native
       # Windows Rust test binaries load python3.dll from PATH. The runner image puts an older Python first, and
       # its python3.dll does not export the abi3-py314 symbols, such as `Py_TYPE`. Put the 3.14 base install first.
       - name: Put the Python 3.14 DLLs on PATH

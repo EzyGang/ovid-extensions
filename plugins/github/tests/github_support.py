@@ -64,7 +64,7 @@ async def open_read(
     services = AgentServices((AgentServiceBinding(ref=ref, value=workspace, provider='tests'),))
     config = OvidConfig(plugins={'github': PluginConfig(config=settings)})
 
-    async with PluginHost.activate(config, discover_plugins()) as host:
+    async with PluginHost.activate(config, discover_plugins(), strict=True) as host:
         capabilities = [item.bind(services) for item in host.build_capabilities(services=services)]
         router = ResourceRouter(capabilities=capabilities)
         run = RunContext(deps=None, run_id=RunId.new(), conversation_id=ConversationId.new())

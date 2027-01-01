@@ -20,7 +20,7 @@ dev = [
     { name = "coverage", extras = ["toml"], specifier = ">=7.18.0" },
     { name = "maturin", specifier = ">=1.16.0,<2.0.0" },
     { name = "ovid-extensions", extras = ["documents", "github", "lsp"], editable = "extensions" },
-    { name = "ovid-native", specifier = ">=0.3.1,<0.4.0" },
+    { name = "ovid-native", specifier = ">=0.4.0" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
     { name = "ruff", specifier = ">=0.17.7" },
@@ -831,15 +831,15 @@ wheels = [
 
 [[package]]
 name = "genai-prices"
-version = "0.3.0"
+version = "0.4.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx2" },
     { name = "pydantic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/7f/ff/cb9d1191d6e24e854cc61e752f53f30613895c6d5a312712808694331fce/genai_prices-0.3.0.tar.gz", hash = "sha256:3ddd90d9bbccc0afd190eccc95056a872005d3b3544ecd2f4f278ee0859867f6", size = 178475, upload-time = "2026-12-04T11:34:09.822Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/bb/1f/c57708b87f6d3d888cb326042cc6fcf03bb3994633595db3b3f1840f35a5/genai_prices-0.4.2.tar.gz", hash = "sha256:0005d6a69593074e0d280c0522f8ca001d704ffe9260cead26e12d33458d4881", size = 188111, upload-time = "2026-12-28T18:06:16.98Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/4b/54/a879a39549ff9a835110bd5ee8d8b4efa89f62be22ecde652c63ee2019ff/genai_prices-0.3.0-py3-none-any.whl", hash = "sha256:f0a70d1116f6ec0df62986daa6f0323ba72e0f7cd6fb6877d9f08855df39475e", size = 188420, upload-time = "2026-12-04T11:34:08.404Z" },
+    { url = "https://files.pythonhosted.org/packages/53/a0/d52af25009c4badb483ee9889ac94c096b8aa1a8ccb1e1f5376f88cf5486/genai_prices-0.4.2-py3-none-any.whl", hash = "sha256:f859cb2fe83e05a666184e5c513d5aee32ba73fa47dc8c38ec256549194b05f8", size = 198547, upload-time = "2026-12-28T18:06:15.723Z" },
 ]
 
 [[package]]
@@ -1555,7 +1555,7 @@ wheels = [
 
 [[package]]
 name = "ovid-core"
-version = "0.3.1"
+version = "0.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "filelock" },
@@ -1567,9 +1567,9 @@ dependencies = [
     { name = "pydantic-ai-slim", extra = ["anthropic", "bedrock", "bedrock-mantle", "cohere", "google", "groq", "huggingface", "mcp", "mistral", "openai", "openrouter", "xai", "zai"] },
     { name = "xxhash" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/74/37/445a5cbdb0e634a9cce0e0d12665f87d3b7b3d679b9831f4b1b112483721/ovid_core-0.3.1.tar.gz", hash = "sha256:474132fae3e441731ed08f3d2ddfcb3fa3be4bd81f4d745f77d70f52e6b26623", size = 217042, upload-time = "2026-12-24T00:09:13.775Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/36/80/11806b4b9548dad4f7b61a47f89f86e52459436ad92bb25dfcb1188118ed/ovid_core-0.4.0.tar.gz", hash = "sha256:577261a1a869888e9570391faee1548e583235a92405bca099c5e7e520e1c48f", size = 299565, upload-time = "2027-01-01T19:04:27.755Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/35/c3/f092239e2f0daec655397cde283d1a823a4f5bbca2acc452c2be181def85/ovid_core-0.3.1-py3-none-any.whl", hash = "sha256:7fcd0dee1f0a7eed2e16eb64dce83084ad27705aa73a9fb9a980d54a542003c5", size = 307151, upload-time = "2026-12-24T00:09:12.364Z" },
+    { url = "https://files.pythonhosted.org/packages/cc/4f/81b91140df27e7ba87d65dfccca9bcef4f9fe817098fd19f08c637522ac0/ovid_core-0.4.0-py3-none-any.whl", hash = "sha256:4078a70de15c413e12057de88c715c304f0cc06e5d131502ab4926f791b02c0f", size = 416662, upload-time = "2027-01-01T19:04:26.228Z" },
 ]
 
 [[package]]
@@ -1641,19 +1641,19 @@ provides-extras = ["documents", "github", "lsp"]
 
 [[package]]
 name = "ovid-native"
-version = "0.3.1"
+version = "0.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "lark" },
     { name = "ovid-core" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/9c/02/309b7e758567d58065b2cc75641b39201c7e2cd47f58ea6299f28b71c20c/ovid_native-0.3.1.tar.gz", hash = "sha256:8e1a5861b6d755abec8cb9cacc46d93155066c8c8f0b116ba689959070dec39c", size = 544603, upload-time = "2026-12-24T00:41:14.468Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/46/18/dce6e4ce7a49489032f0bb19438d0900ea7a62a486daf7b045b8657d915e/ovid_native-0.4.0.tar.gz", hash = "sha256:a9653b4031818e25441b9a0c07c69e5fde14b2344e456197253c21ee71b68083", size = 703419, upload-time = "2027-01-01T19:59:26.579Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/23/25/3339a2a25feaa610bbc2a6696973578aabdce5870aa529e490f33854796c/ovid_native-0.3.1-cp314-abi3-macosx_10_12_x86_64.whl", hash = "sha256:97df3768c60216be649cb9fd5ea45e63ed2da21bc2d693b594e0b7d8d06f4a84", size = 11778754, upload-time = "2026-12-24T00:41:02.276Z" },
-    { url = "https://files.pythonhosted.org/packages/40/99/f71e6a91b26341df06ce849c348a809337657d0620b33917e7ff300ab91b/ovid_native-0.3.1-cp314-abi3-macosx_11_0_arm64.whl", hash = "sha256:f25feb189b05efeb99170a14713c5b6b1dadb8d10009d82f1aa701b9dca19b96", size = 10426236, upload-time = "2026-12-24T00:41:04.618Z" },
-    { url = "https://files.pythonhosted.org/packages/8d/59/5a06a39e4d11087011e41c13ffe81a7861458410465bdcd215eab6a8782f/ovid_native-0.3.1-cp314-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:e5dba430594e972300e476f1f813d7194cc4f51f114b763d7be66eb7f080c753", size = 10415507, upload-time = "2026-12-24T00:41:06.932Z" },
-    { url = "https://files.pythonhosted.org/packages/3e/a5/f9a4153d45b47db544c324d9585721625d398635be5309b2f32303097a23/ovid_native-0.3.1-cp314-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:facade6671c9073e0edf2371f359634de5ccdb82e2b464a739128e8659c24aa2", size = 12337053, upload-time = "2026-12-24T00:41:09.313Z" },
-    { url = "https://files.pythonhosted.org/packages/88/7f/da7141b687ea9d42eb37ce10305d1043562dea256e8b237f1c601bd0ecdb/ovid_native-0.3.1-cp314-abi3-win_amd64.whl", hash = "sha256:925aabd0b19b519399050ac5e9dc3846896cc6fced8be06a6a22976ab3e15ffb", size = 12424784, upload-time = "2026-12-24T00:41:11.939Z" },
+    { url = "https://files.pythonhosted.org/packages/b4/06/07c7402a3032034caa364e24d10a239219c62633d9a61ea2e977a6b62885/ovid_native-0.4.0-cp314-abi3-macosx_10_12_x86_64.whl", hash = "sha256:22a3cd137392bdde729ef472c2cd9000912e5527521ec5aa37f33f9b2fb7125e", size = 11942278, upload-time = "2027-01-01T19:59:14.292Z" },
+    { url = "https://files.pythonhosted.org/packages/e7/3e/8da3bc24955ae7021e43a50ff34e25a0e272bfb41e551ff8f89869e50532/ovid_native-0.4.0-cp314-abi3-macosx_11_0_arm64.whl", hash = "sha256:9de8894f9eccc57f435aaf6bae628e322493ad099d1ad5730894799d548172bc", size = 10576064, upload-time = "2027-01-01T19:59:16.984Z" },
+    { url = "https://files.pythonhosted.org/packages/21/6d/4b0712b7c0b17135ea44fe59866807b33090e87bb93885fe4cb5fb6e9f0b/ovid_native-0.4.0-cp314-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:17528734bac640577d9a29c86a95edf7c32d9aed5a2280e76c79f59a697be3b1", size = 10571454, upload-time = "2027-01-01T19:59:19.527Z" },
+    { url = "https://files.pythonhosted.org/packages/d9/d3/a92029ab43a9b310a9db3faa4f614d9bed73e2f91a018e0ce53de3ddff29/ovid_native-0.4.0-cp314-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:243cea023ace00131a45afccacf0e6317cb4abf8f7bfe3c614eba3d3c545962c", size = 12472751, upload-time = "2027-01-01T19:59:21.992Z" },
+    { url = "https://files.pythonhosted.org/packages/c3/50/511c2223637003794365ecf5e1831f3210990ada98754d45d7c001ad23c5/ovid_native-0.4.0-cp314-abi3-win_amd64.whl", hash = "sha256:bf4cea03d9017304064cfa78ff7954cab6b6a284dc0d9a9ef4fbc5cfd6543eab", size = 12587404, upload-time = "2027-01-01T19:59:24.431Z" },
 ]
 
 [[package]]
